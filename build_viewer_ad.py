@@ -9,7 +9,7 @@ import base64, json, pathlib, xml.etree.ElementTree as ET
 HOME      = pathlib.Path.home()
 URDF_PATH = HOME / "AD/urdf/AD.urdf"
 MESH_DIR  = HOME / "AD/meshes"
-OUTPUT    = HOME / "ros2_adult/hurocup_interface/RobotViewer.html"
+OUTPUT    = HOME / "ros2_adult/hurocup_interface/tools/RobotViewer.html"
 STAND_INI = HOME / "ros2_adult/src/strategy/strategy/Parameter/stand.ini"
 
 THREEJS   = HOME / "ros2_adult/hurocup_interface/js/three.min.js"

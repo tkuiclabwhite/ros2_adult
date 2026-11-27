@@ -1,0 +1,434 @@
+/* =============================================================================
+   design_common/motion.css — 動畫層（可疊在任何主題上）
+   -----------------------------------------------------------------------------
+   DESIGN.md 範本都沒有動畫規格，這一層是另外補的。搭配 motion.js 使用。
+
+   主題可調的變數（沒給就用預設）：
+     --m-glow-mix   背景光暈濃度（顏色取自 --grad-1/2/3）
+     --panel-opacity  大面板不透明度（讓光暈透出來）
+     --m-flash   數值更新時閃一下的顏色（預設用 --accent-soft）
+
+   原則：
+   - 時間 150–450ms，不拖慢操作；只有背景與「全開」光暈是長循環。
+   - 有絕對定位子元素的容器（#container、#leftbox…）不加 transform，
+     否則 CheckSumBox 這類元件會在動畫期間跳位。進場位移只加在「葉節點」卡片上。
+   - 作業系統開了「減少動態效果」就全部關閉（最下面）。
+   ========================================================================== */
+
+:root {
+    --m-ease-out: cubic-bezier(0.16, 1, 0.3, 1);       /* 快進慢停 */
+    --m-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /* 輕微回彈 */
+    --m-fast: 150ms;
+    --m-mid: 280ms;
+    --m-slow: 450ms;
+
+    /* 背景光暈顏色：由色調的三個主色混出來（沒有 --grad-* 的主題退回 --accent） */
+    --m-glow-mix: 46%;
+    --m-glow-a: color-mix(in srgb, var(--grad-1, var(--accent)) var(--m-glow-mix), transparent);
+    --m-glow-b: color-mix(in srgb, var(--grad-2, var(--accent)) var(--m-glow-mix), transparent);
+    --m-glow-c: color-mix(in srgb, var(--grad-3, var(--accent)) var(--m-glow-mix), transparent);
+    --m-glow-d: color-mix(in srgb, var(--grad-2, var(--accent)) calc(var(--m-glow-mix) * 0.8), transparent);
+    --m-glow-e: color-mix(in srgb, var(--grad-1, var(--accent)) calc(var(--m-glow-mix) * 0.7), transparent);
+
+    /* 大面板的不透明度：留一點透明讓背景光暈透出來 */
+    --panel-opacity: 74%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+    /* ---------- 背景：五團光暈緩慢漂移，兩層反向流動 ----------
+       顏色直接取色調的三個主色（--grad-1/2/3），每個色調自動一致；
+       濃度由 --m-glow-mix 控制（深色 46%，淺色模式另調，見 palettes.css）。 */
+    body::before,
+    body::after {
+        content: '';
+        position: fixed;
+        inset: -25%;
+        z-index: -1;
+        pointer-events: none;
+    }
+    body::before {
+        background:
+            radial-gradient(42% 38% at 12% 18%, var(--m-glow-a), transparent 70%),
+            radial-gradient(40% 36% at 88% 22%, var(--m-glow-b), transparent 70%),
+            radial-gradient(46% 40% at 50% 92%, var(--m-glow-c), transparent 72%);
+        /* 速度與幅度由主題調整：--m-drift-duration（一輪秒數）、--m-drift-amp（位移量） */
+        animation: m-drift var(--m-drift-duration, 38s) ease-in-out infinite alternate;
+    }
+    body::after {
+        background:
+            radial-gradient(36% 34% at 78% 70%, var(--m-glow-d), transparent 70%),
+            radial-gradient(34% 32% at 26% 62%, var(--m-glow-e), transparent 70%);
+        animation: m-drift var(--m-drift-duration, 38s) ease-in-out infinite alternate-reverse;
+        animation-delay: calc(var(--m-drift-duration, 38s) * -0.5);
+    }
+    @keyframes m-drift {
+        0%   { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+        50%  { transform: translate3d(var(--m-drift-amp, 3%), calc(var(--m-drift-amp, 3%) * -0.7), 0) rotate(5deg) scale(1.08); }
+        100% { transform: translate3d(calc(var(--m-drift-amp, 3%) * -1), calc(var(--m-drift-amp, 3%) * 0.7), 0) rotate(-4deg) scale(1); }
+    }
+
+    /* ---------- 進場：依序淡入上浮（motion.js 加 .m-enter 與 --i）---------- */
+    .m-enter {
+        animation: m-rise var(--m-slow) var(--m-ease-out) both;
+        animation-delay: calc(var(--i, 0) * 45ms);
+    }
+    /* 只淡入不位移：給有絕對定位子元素的容器用 */
+    .m-enter-fade {
+        animation: m-fade var(--m-slow) ease-out both;
+        animation-delay: calc(var(--i, 0) * 45ms);
+    }
+    @keyframes m-rise {
+        from { opacity: 0; transform: translateY(12px) scale(0.985); }
+        to   { opacity: 1; transform: none; }
+    }
+    @keyframes m-fade {
+        from { opacity: 0; }
+        to   { opacity: 1; }
+    }
+
+    /* ---------- 按鈕：浮起、按壓縮小（Framer 式按壓感）---------- */
+    input[type=button],
+    button {
+        transition:
+            transform var(--m-fast) var(--m-ease-out),
+            background-color var(--m-fast) ease,
+            color var(--m-fast) ease,
+            box-shadow var(--m-mid) ease,
+            opacity var(--m-mid) ease;
+    }
+    input[type=button]:hover:not(:disabled),
+    button:hover:not(:disabled) { transform: translateY(var(--m-lift, -1px)); }
+    input[type=button]:active:not(:disabled),
+    button:active:not(:disabled) {
+        transform: scale(0.95);
+        transition-duration: 60ms;
+    }
+
+    /* 輸入框 focus 光圈淡入 */
+    input[type=text],
+    select { transition: border-color var(--m-fast) ease, box-shadow var(--m-mid) ease; }
+
+    /* 卡片 hover 時邊框亮一點 */
+    .card, .panel, .box, #history-panel, #CheckSumBox {
+        transition: border-color var(--m-mid) ease;
+    }
+    .card:hover, .panel:hover, .box:hover, #history-panel:hover, #CheckSumBox:hover {
+        border-color: var(--hairline-strong);
+    }
+
+    /* ---------- 導覽列 ---------- */
+    /* 下拉選單：打開時從右上角展開，關閉時淡出（關閉延遲 120ms，滑鼠稍微滑出不會馬上關） */
+    #mainnav .dropdown-menu {
+        transform-origin: top right;
+        transform: translateY(-8px) scale(0.96);
+        transition:
+            opacity 180ms ease 120ms,
+            transform 220ms var(--m-ease-out) 120ms,
+            visibility 0s linear 420ms;
+    }
+    #mainnav li.dropdown:hover .dropdown-menu,
+    #mainnav li.dropdown:focus-within .dropdown-menu {
+        transform: none;
+        transition:
+            opacity 200ms ease,
+            transform 360ms var(--m-ease-spring),
+            visibility 0s;
+    }
+    /* 項目依序滑入 */
+    #mainnav .dropdown-menu li {
+        opacity: 0;
+        transform: translateY(-4px);
+        transition: opacity 150ms ease, transform 150ms ease;
+    }
+    #mainnav li.dropdown:hover .dropdown-menu li,
+    #mainnav li.dropdown:focus-within .dropdown-menu li {
+        opacity: 1;
+        transform: none;
+        transition: opacity 260ms ease, transform 360ms var(--m-ease-out);
+    }
+    #mainnav li.dropdown:hover .dropdown-menu li:nth-child(1)  { transition-delay: 30ms; }
+    #mainnav li.dropdown:hover .dropdown-menu li:nth-child(2)  { transition-delay: 55ms; }
+    #mainnav li.dropdown:hover .dropdown-menu li:nth-child(3)  { transition-delay: 80ms; }
+    #mainnav li.dropdown:hover .dropdown-menu li:nth-child(4)  { transition-delay: 105ms; }
+    #mainnav li.dropdown:hover .dropdown-menu li:nth-child(5)  { transition-delay: 130ms; }
+    #mainnav li.dropdown:hover .dropdown-menu li:nth-child(6)  { transition-delay: 155ms; }
+    #mainnav li.dropdown:hover .dropdown-menu li:nth-child(n+7) { transition-delay: 180ms; }
+    #mainnav .dropdown-menu li a {
+        transition: background-color var(--m-fast) ease, color var(--m-fast) ease, transform var(--m-mid) var(--m-ease-out);
+    }
+    #mainnav .dropdown-menu li a:hover { transform: translateX(3px); }
+    #mainnav .dropdown-menu li a::before { transition: background-color var(--m-fast) ease, transform var(--m-mid) var(--m-ease-spring); }
+    #mainnav .dropdown-menu li a:hover::before { transform: scale(1.5); }
+
+    /* 箭頭轉向 */
+    #mainnav .nav-caret { transition: transform var(--m-mid) var(--m-ease-spring), opacity var(--m-fast) ease; }
+    #mainnav li.dropdown:hover .nav-caret { transform: rotate(180deg); opacity: 1; }
+
+    /* ---------- 自訂下拉框（select.js 產生的 .xsel）---------- */
+    .xsel-menu {
+        transform-origin: top left;
+        transform: translateY(-6px) scale(0.97);
+        transition:
+            opacity 160ms ease,
+            transform 200ms var(--m-ease-out),
+            visibility 0s linear 200ms;
+    }
+    /* 往上開的時候從下方長出來 */
+    .xsel.up:not(.open) .xsel-menu { transform: translateY(6px) scale(0.97); }
+    .xsel.up .xsel-menu { transform-origin: bottom left; }
+    .xsel.open .xsel-menu {
+        transform: none;
+        transition:
+            opacity 180ms ease,
+            transform 320ms var(--m-ease-spring),
+            visibility 0s;
+    }
+    .xsel-option {
+        transition: background-color var(--m-fast) ease, color var(--m-fast) ease, transform var(--m-mid) var(--m-ease-out);
+    }
+    .xsel.open .xsel-option { animation: m-opt-in 260ms var(--m-ease-out) both; }
+    .xsel.open .xsel-option:nth-child(2) { animation-delay: 25ms; }
+    .xsel.open .xsel-option:nth-child(3) { animation-delay: 50ms; }
+    .xsel.open .xsel-option:nth-child(4) { animation-delay: 75ms; }
+    .xsel.open .xsel-option:nth-child(5) { animation-delay: 100ms; }
+    .xsel.open .xsel-option:nth-child(n+6) { animation-delay: 120ms; }
+    @keyframes m-opt-in {
+        from { opacity: 0; transform: translateY(-4px); }
+        to   { opacity: 1; transform: none; }
+    }
+    .xsel-option:hover, .xsel-option.kbd { transform: translateX(3px); }
+    .xsel-caret { transition: transform var(--m-mid) var(--m-ease-spring), margin-top var(--m-mid) var(--m-ease-spring); }
+    .xsel-btn { transition: border-color var(--m-fast) ease, box-shadow var(--m-mid) ease, background-color var(--m-fast) ease; }
+
+    /* 滑動高亮塊：帶一點回彈地滑到滑鼠所在的項目 */
+    .glider {
+        transition:
+            transform 300ms var(--m-ease-spring),
+            width 300ms var(--m-ease-spring),
+            height 300ms var(--m-ease-spring),
+            opacity 160ms ease;
+    }
+    /* 有 glider 時，項目 hover 只留文字位移，不再自己變色 */
+    .gliding .xsel-option:hover, .gliding .xsel-option.kbd { transform: translateX(3px); }
+
+    /* 目前頁面底下的指示線：滑過其他項目時從中間長出來 */
+    #mainnav > li > a.navbarright { position: relative; }
+    #mainnav > li > a.navbarright::after {
+        content: '';
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: -1px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--accent);
+        transform: scaleX(0);
+        transition: transform var(--m-mid) var(--m-ease-out);
+    }
+    #mainnav > li > a.navbarright:hover::after,
+    #mainnav > li > a.nav-current::after { transform: scaleX(1); }
+
+    /* ---------- 連線狀態：出現時彈入，燈號呼吸 ---------- */
+    #connected { animation: m-pop var(--m-mid) var(--m-ease-spring); }
+    #connected::before { animation: m-breathe 2.2s ease-in-out infinite; }
+    @keyframes m-breathe {
+        0%, 100% { box-shadow: 0 0 0 0 var(--on); opacity: 1; }
+        50%      { box-shadow: 0 0 0 5px transparent; opacity: 0.55; }
+    }
+    @keyframes m-pop {
+        from { opacity: 0; transform: scale(0.85); }
+        to   { opacity: 1; transform: none; }
+    }
+
+    /* ---------- 全身扭力：全開時緩慢發光 ---------- */
+    #TorqueButton { transition: background-color var(--m-mid) ease, color var(--m-mid) ease, transform var(--m-fast) var(--m-ease-out); }
+    #TorqueButton.active { animation: m-glow 2.6s ease-in-out infinite; }
+    @keyframes m-glow {
+        0%, 100% { box-shadow: 0 0 0 0 transparent, 0 0 18px -6px var(--on); }
+        50%      { box-shadow: 0 0 0 4px var(--on-soft), 0 0 28px -4px var(--on); }
+    }
+    #TorqueButton::before { transition: background-color var(--m-mid) ease; }
+
+    /* ---------- 馬達點：hover 放大；扭力切換時擴散一圈光波 ---------- */
+    .pos-motor-btn {
+        transition:
+            transform var(--m-mid) var(--m-ease-spring),
+            background-color var(--m-mid) ease,
+            border-color var(--m-mid) ease,
+            color var(--m-mid) ease;
+    }
+    .pos-motor-btn:hover { transform: scale(1.22); }
+    .pos-motor-btn::after {
+        content: '';
+        position: absolute;
+        inset: -2px;
+        border-radius: 50%;
+        border: 2px solid var(--off);
+        opacity: 0;
+        pointer-events: none;
+    }
+    .pos-motor-btn.torque-on::after { border-color: var(--on); }
+    .pos-motor-btn.m-ripple::after { animation: m-ripple 650ms var(--m-ease-out); }
+    @keyframes m-ripple {
+        from { opacity: 0.9; transform: scale(1); }
+        to   { opacity: 0;   transform: scale(var(--m-ripple, 2.6)); }
+    }
+
+    /* 部位按鈕選取 / 單顆 ON OFF 切換時彈一下 */
+    #motor_area .button_choose.button_active,
+    #btn_single_on.active,
+    #btn_single_off.active { animation: m-tick var(--m-mid) var(--m-ease-spring); }
+    @keyframes m-tick {
+        0%   { transform: scale(0.92); }
+        100% { transform: none; }
+    }
+
+    /* ---------- 數值更新閃一下（motion.js 加 .m-flash）---------- */
+    .m-flash { animation: m-flash 700ms ease-out; }
+    @keyframes m-flash {
+        from { box-shadow: inset 0 0 0 40px var(--m-flash, var(--accent-soft)), 0 0 0 1px var(--accent); }
+        to   { box-shadow: inset 0 0 0 40px transparent, 0 0 0 1px transparent; }
+    }
+
+    /* ---------- 文字訊息、清單內容更新 ---------- */
+    .m-text-in { animation: m-text-in var(--m-mid) var(--m-ease-out); }
+    @keyframes m-text-in {
+        from { opacity: 0; transform: translateX(-6px); }
+        to   { opacity: 1; transform: none; }
+    }
+    #history-list > div { animation: m-fade var(--m-mid) ease-out both; }
+    #history-list > div:nth-child(2) { animation-delay: 30ms; }
+    #history-list > div:nth-child(3) { animation-delay: 60ms; }
+    #history-list > div:nth-child(n+4) { animation-delay: 90ms; }
+
+    /* 動作表格新增一列時淡入（只用 opacity，ID 欄有 JS 控制的 left 定位） */
+    .inthesmallbox4 { animation: m-fade var(--m-mid) ease-out; }
+
+    /* 切換 MotionList / RelativePosition… 時，新出現的表格淡入 */
+    .box { animation: m-fade var(--m-mid) ease-out; }
+
+    /* ---------- 切換色調時整頁顏色漸變（palette.js 暫時加上 .m-palette-fade）---------- */
+    .m-palette-fade body,
+    .m-palette-fade body *,
+    .m-palette-fade body *::before,
+    .m-palette-fade body *::after {
+        transition: background-color 400ms ease, color 400ms ease, border-color 400ms ease, box-shadow 400ms ease !important;
+    }
+
+    /* ---------- 浮出元件 ---------- */
+    #calc-float { animation: m-pop var(--m-mid) var(--m-ease-spring); transform-origin: top right; }
+    #copy_selected_panel { animation: m-rise var(--m-mid) var(--m-ease-out); }
+    dialog[open] { animation: m-pop var(--m-mid) var(--m-ease-spring); }
+    dialog[open]::backdrop { animation: m-fade var(--m-mid) ease-out; }
+}
+
+/* =============================================================================
+   動作表格的列動畫（motion.js 的 watchTables 加 class）
+   ========================================================================== */
+@media (prefers-reduced-motion: no-preference) {
+    /* 新增：從左邊滑入，底色亮一下 */
+    .inthesmallbox4.m-row-in,
+    .inthesmallbox2.m-row-in {
+        animation: m-row-in 900ms var(--m-ease-out) both;
+        animation-delay: calc(var(--i, 0) * 40ms);
+    }
+    @keyframes m-row-in {
+        from { opacity: 0; transform: translateX(-14px); }
+        to   { opacity: 1; transform: none; }
+    }
+    /* 格子本身蓋在列容器上面，所以亮底色要加在格子上 */
+    .m-row-in input.textbox { animation: m-cell-flash 1100ms ease-out; }
+    @keyframes m-cell-flash {
+        from { box-shadow: inset 0 0 0 100px var(--accent-soft); }
+        to   { box-shadow: inset 0 0 0 100px transparent; }
+    }
+    /* 刪除補位 / 上下移動：從原本的位置滑到新位置 */
+    .inthesmallbox4.m-row-swap,
+    .inthesmallbox2.m-row-swap { animation: m-row-swap 380ms var(--m-ease-out); }
+    @keyframes m-row-swap {
+        from { transform: translateY(var(--m-dy, 25px)); }
+        to   { transform: none; }
+    }
+    /* 被移動的那一列標亮 */
+    .m-row-hl input.textbox { transition: box-shadow 600ms ease; box-shadow: inset 0 0 0 100px var(--accent-soft); }
+}
+
+/* =============================================================================
+   全身扭力長按（torque-hold.js）
+   用 ::after 當進度條：z-index:-1 讓它畫在按鈕底色之上、文字之下，
+   按住時從左到右放大到滿格（0.2 秒，和 torque-hold.js 的 HOLD_MS 一致）
+   ========================================================================== */
+#TorqueButton { position: relative; z-index: 0; overflow: hidden; }
+#TorqueButton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--off);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 220ms ease-out;
+}
+#TorqueButton.m-holding::after {
+    transform: scaleX(1);
+    transition: transform 200ms linear;
+}
+#TorqueButton.m-holding { color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+    #TorqueButton.m-holding { animation: none !important; transform: scale(0.98); }
+    #TorqueButton.m-hold-cancel { animation: m-shake 420ms ease !important; }
+    #TorqueButton.m-hold-done { animation: m-pop 400ms var(--m-ease-spring) !important; }
+    @keyframes m-shake {
+        0%, 100% { transform: none; }
+        20% { transform: translateX(-5px); }
+        40% { transform: translateX(5px); }
+        60% { transform: translateX(-3px); }
+        80% { transform: translateX(2px); }
+    }
+}
+
+/* 快捷鍵代按時，按鈕也有被按下去的感覺 */
+@media (prefers-reduced-motion: no-preference) {
+    .m-kbd-press { transform: scale(0.94) !important; transition-duration: 60ms !important; }
+}
+
+/* =============================================================================
+   效能模式（<html data-perf="on">）：關掉最吃效能的效果
+   ========================================================================== */
+[data-perf="on"] *,
+[data-perf="on"] *::before,
+[data-perf="on"] *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+[data-perf="on"] body::before { display: none !important; }
+[data-perf="on"] #TorqueButton.active,
+[data-perf="on"] #page-title .title-text,
+[data-perf="on"] .title-mark,
+[data-perf="on"] #conn-vignette,
+[data-perf="on"] #conn-status .cs-dot::after,
+[data-perf="on"] .m-enter,
+[data-perf="on"] .m-enter-fade { animation: none !important; }
+[data-perf="on"] #mainnav,
+[data-perf="on"] #mainnav .dropdown-menu,
+[data-perf="on"] .xsel-menu { background: var(--surface) !important; }
+[data-perf="on"] #mainnav { background: var(--bg) !important; }
+
+/* =============================================================================
+   大面板半透明：背景光暈透出來，整頁才看得到色調
+   （輸入框、按鈕、下拉選單、浮動視窗維持不透明，閱讀不受影響）
+   ========================================================================== */
+.card,
+.panel,
+.box,
+#history-panel,
+.strategy-box,
+#head.ip-toolbar,
+#HSV_Range, #Depth_Range, #Overlap_Range, #select {
+    background: color-mix(in srgb, var(--surface) var(--panel-opacity), transparent);
+}
+/* #CheckSumBox 蓋在 CheckSum 按鈕上面，必須維持不透明，所以不在上面的清單 */
+.box .smallbox { background: transparent; }
+[data-perf="on"] { --panel-opacity: 100%; }
+[data-perf="on"] body::after { display: none !important; }

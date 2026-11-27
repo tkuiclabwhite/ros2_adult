@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html>
+
+<head lang="en">
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+	<link rel="SHORTCUT ICON" href="../picture/icon.png">
+
+	<link rel="stylesheet" type="text/css" rel="stylesheet" href="../css/style.css">
+	<title>Walking Interface</title>
+	<style>
+			section {
+        		background-color:  #333;
+    	    	padding: 10px;
+        		margin: 10px;
+				width: 31%;
+				height: 680px;
+				border: 2px black solid;
+				color: white;
+       		}
+       		#control{
+       			width: 90%;
+       			margin: 20px auto;
+			   }
+			   
+			#leftbox
+			{
+				margin-left: 20%;
+			}
+
+			#rightbox
+			{
+				margin-right: 20%;
+			}
+			
+			body
+			{
+				width: auto;
+				min-width: 950px;
+				height: 1000px;
+				overflow: visible;
+				background-size: cover;
+			}
+
+        .strategy-box {
+            display: inline-block;
+            background-color: #222;
+            border: 1px solid #444;
+            border-radius: 5px;
+            padding: 8px 20px;
+            box-shadow: inset 0 0 10px #000;
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .strategy-label {
+            color: #888;
+            font-size: 12px;
+            text-transform: uppercase;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        #current-strategy-name {
+            color: #00D600;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 22px;
+            font-weight: bold;
+            text-shadow: 0 0 8px rgba(0, 214, 0, 0.5);
+        }
+		</style>
+	<script src="../js/config.js"></script>
+	<script type="text/javascript" src="../js/roslib/eventemitter2.min.js"></script>
+	<script type="text/javascript" src="../js/roslib/roslib.min.js"></script>
+	<script type="text/javascript">
+		var wasOnline = true;
+		var ros = new ROSLIB.Ros({
+		url: "ws://" + window.ROBOT_CONFIG.ip + ":9090"
+		});
+
+		function checkConnection() {
+			if (ros && window.navigator.onLine) {
+				document.body.style.backgroundImage = 'url(../picture/Background.jpg)';
+				console.log('Setting background to online image');
+				if(!wasOnline){
+					console.log("Network status changed to online. Triggering enterAddress().");
+					enterAddress();
+					wasOnline = true;
+				}
+
+			}else{
+				document.body.style.backgroundImage = 'url(../picture/red_filter_image.jpg)';
+				console.log('Setting background to offline image');
+				if(wasOnline){
+					console.log("Network status changed to offline. Triggering enterAddress().");
+					enterAddress();
+					wasOnline = false;
+				}
+				wasOnline = false;
+			}	
+		}
+		
+
+		// Listen to online and offline events
+		window.addEventListener('online', checkConnection);
+		window.addEventListener('offline', checkConnection);
+
+		let lastDisplayState = '';
+		ros.on('connection', function () {
+			console.log('Connection made!');
+			connectFlag = true;
+			createTopics();
+			hookTransferMeter(ros.socket);
+			createLatencyTopics();
+			document.getElementById('connected').style.display = 'inline';
+
+			checkConnectionInterval = setInterval(checkConnection, 1000);
+
+			Load();
+		});
+		ros.on('error', function (error) {
+			console.log('Error connecting to websocket server: ', error);
+			clearInterval(checkConnectionInterval);
+			document.getElementById('connected').style.display = 'none';
+
+			document.body.style.backgroundImage = 'url(../picture/red_filter_image.jpg)';
+		});
+		ros.on('close', function () {
+			console.log('Connection to websocket server closed.');
+			clearInterval(checkConnectionInterval);
+			document.getElementById('connected').style.display = 'none';
+
+			document.body.style.backgroundImage = 'url(../picture/red_filter_image.jpg)';
+		});
+
+		// ===== 傳輸速度監測：統計 rosbridge WebSocket 每秒收發的位元組與訊息數 =====
+		var xferStat = { txBytes: 0, rxBytes: 0, txMsgs: 0, rxMsgs: 0 };
+		var xferLastTime = performance.now();
+
+		function xferSize(data) {
+			if (typeof data === 'string') return new Blob([data]).size;   // UTF-8 實際位元組
+			if (data instanceof Blob) return data.size;
+			if (data && data.byteLength !== undefined) return data.byteLength; // ArrayBuffer / TypedArray
+			return 0;
+		}
+
+		// 每次連線都會產生新的 ros.socket，所以在 'connection' 時重新掛勾
+		function hookTransferMeter(sock) {
+			if (!sock || sock.__xferHooked) return;
+			sock.__xferHooked = true;
+			var origSend = sock.send.bind(sock);
+			sock.send = function (data) {
+				xferStat.txBytes += xferSize(data);
+				xferStat.txMsgs++;
+				return origSend(data);
+			};
+			sock.addEventListener('message', function (ev) {
+				xferStat.rxBytes += xferSize(ev.data);
+				xferStat.rxMsgs++;
+			});
+		}
+
+		function formatRate(bytesPerSec) {
+			if (bytesPerSec >= 1024 * 1024) return (bytesPerSec / 1024 / 1024).toFixed(2) + ' MB/s';
+			if (bytesPerSec >= 1024) return (bytesPerSec / 1024).toFixed(1) + ' KB/s';
+			return bytesPerSec.toFixed(0) + ' B/s';
+		}
+
+		setInterval(function () {
+			var now = performance.now();
+			var dt = (now - xferLastTime) / 1000;
+			xferLastTime = now;
+			var el = document.getElementById('xfer-rate');
+			if (el && dt > 0) {
+				el.innerText =
+					'TX ' + formatRate(xferStat.txBytes / dt) + ' (' + (xferStat.txMsgs / dt).toFixed(1) + ' msg/s)  |  ' +
+					'RX ' + formatRate(xferStat.rxBytes / dt) + ' (' + (xferStat.rxMsgs / dt).toFixed(1) + ' msg/s)';
+			}
+			xferStat.txBytes = xferStat.rxBytes = xferStat.txMsgs = xferStat.rxMsgs = 0;
+		}, 1000);
+
+		// ===== 延遲監測：網頁 ↔ driver 來回時間 + driver 回報的 USB 讀寫時間 =====
+		// 需要 driver_node 有 /latency_ping、/latency_pong、/motor_timing（motor_control/driver_node.py）
+		var latencyPingPub = null, latencyPongSub = null, motorTimingSub = null;
+		var pingSeq = 0;
+		var rttSamples = [];          // 最近 10 筆 RTT (ms)
+		var upSamples = [];           // 最近 10 筆 網頁→driver 單程 (ms)
+		var downSamples = [];         // 最近 10 筆 driver→網頁 單程 (ms)
+		var lastMotorTiming = null, lastMotorTimingAt = 0;
+
+		// 牆上時間 (ms, 次毫秒精度)，跟 driver 的 time.time() 同一個時鐘基準；網頁和 ROS 在同一台機器才準
+		function wallMs() { return performance.timeOrigin + performance.now(); }
+		function pushSample(arr, v) { arr.push(v); if (arr.length > 10) arr.shift(); }
+		function avgOf(arr) { return arr.length ? arr.reduce(function (a, b) { return a + b; }, 0) / arr.length : null; }
+		function maxOf(arr) { return arr.length ? Math.max.apply(null, arr) : null; }
+		function minOf(arr) { return arr.length ? Math.min.apply(null, arr) : null; }
+		function fmtN(v) { return v !== null ? v.toFixed(2) : '--'; }
+
+		function createLatencyTopics() {
+			if (latencyPongSub) latencyPongSub.unsubscribe();
+			if (motorTimingSub) motorTimingSub.unsubscribe();
+			latencyPingPub = new ROSLIB.Topic({ ros: ros, name: '/latency_ping', messageType: 'std_msgs/String' });
+			latencyPongSub = new ROSLIB.Topic({ ros: ros, name: '/latency_pong', messageType: 'std_msgs/String' });
+			motorTimingSub = new ROSLIB.Topic({ ros: ros, name: '/motor_timing', messageType: 'std_msgs/String' });
+			latencyPongSub.subscribe(function (msg) {
+				var d; try { d = JSON.parse(msg.data); } catch (e) { return; }
+				if (typeof d.t_web !== 'number') return;
+				pushSample(rttSamples, performance.now() - d.t_web);
+				if (typeof d.t_web_wall === 'number' && typeof d.t_robot === 'number') {
+					var tRobotMs = d.t_robot * 1000;
+					pushSample(upSamples, tRobotMs - d.t_web_wall);   // 網頁送出 → driver 收到
+					pushSample(downSamples, wallMs() - tRobotMs);     // driver 回覆 → 網頁收到
+				}
+			});
+			motorTimingSub.subscribe(function (msg) {
+				try { lastMotorTiming = JSON.parse(msg.data); lastMotorTimingAt = performance.now(); } catch (e) {}
+			});
+		}
+
+		setInterval(function () {
+			if (latencyPingPub && ros.isConnected) {
+				// t_web 用 performance.now()：算 RTT 用，不受時鐘影響
+				// t_web_wall 用牆上時間：跟 driver 的 t_robot 相減得到單程
+				latencyPingPub.publish(new ROSLIB.Message({ data: JSON.stringify({ seq: ++pingSeq, t_web: performance.now(), t_web_wall: wallMs() }) }));
+			}
+			renderLatency();
+		}, 1000);
+
+		function fmtMs(s, key) {
+			if (!s) return '--';
+			var v = key ? s[key] : s;
+			return (typeof v === 'number') ? v.toFixed(2) : '--';
+		}
+
+		function renderLatency() {
+			var el = document.getElementById('latency-body');
+			if (!el) return;
+			var rows = [];
+			var rtt = avgOf(rttSamples);
+			var upAvg = avgOf(upSamples), downAvg = avgOf(downSamples);
+			// 單程出現明顯負值 = 時鐘不一致（網頁跟 ROS 不在同一台，或時間被調整），單程不可信
+			var clockBad = (upSamples.length && minOf(upSamples) < -0.5) || (downSamples.length && minOf(downSamples) < -0.5);
+			var warn = clockBad ? ' <span style="color:#f55">時鐘不一致</span>' : '';
+			rows.push(['網頁 → driver 發送' + warn, fmtN(upAvg), fmtN(maxOf(upSamples))]);
+			rows.push(['driver → 網頁 接收' + warn, fmtN(downAvg), fmtN(maxOf(downSamples))]);
+			rows.push(['網頁 ↔ driver 來回 (RTT)', fmtN(rtt), fmtN(maxOf(rttSamples))]);
+			// 估計總和用的單程：時鐘可信就用實測，否則退回 RTT/2
+			var upOne = (!clockBad && upAvg !== null) ? upAvg : (rtt !== null ? rtt / 2 : null);
+			var downOne = (!clockBad && downAvg !== null) ? downAvg : (rtt !== null ? rtt / 2 : null);
+
+			var t = lastMotorTiming;
+			var stale = !t || (performance.now() - lastMotorTimingAt > 3000);
+			if (stale) {
+				el.innerHTML = rowsHtml(rows) + '<div style="color:#f90;margin-top:4px;">等待 /motor_timing（driver_node 未更新或未啟動）</div>';
+				return;
+			}
+			rows.push(['walking → driver 指令', fmtMs(t.cmd_age, 'avg'), fmtMs(t.cmd_age, 'max')]);
+			rows.push(['driver 等控制迴圈', fmtMs(t.cmd_wait, 'avg'), fmtMs(t.cmd_wait, 'max')]);
+
+			var wSum = 0, rSum = 0, hasPort = false;
+			var portNames = Object.keys(t.ports || {}).sort();
+			portNames.forEach(function (name) {
+				var p = t.ports[name];
+				var short = name.replace('/dev/', '');
+				rows.push([short + ' 電腦→馬達 寫入', fmtMs(p.write, 'avg'), fmtMs(p.write, 'max')]);
+				rows.push([short + ' 馬達→電腦 讀取' + (p.fail ? ' <span style="color:#f55">失敗' + p.fail + '</span>' : ''),
+				           fmtMs(p.read, 'avg'), fmtMs(p.read, 'max')]);
+				if (p.write) wSum += p.write.avg;
+				if (p.read) rSum += p.read.avg;
+				hasPort = true;
+			});
+			var hz = (t.loop_period && t.loop_period.avg > 0) ? (1000 / t.loop_period.avg).toFixed(1) + ' Hz' : '--';
+			rows.push(['控制迴圈週期 (' + hz + ')', fmtMs(t.loop_period, 'avg'), fmtMs(t.loop_period, 'max')]);
+			rows.push(['每圈 USB+發布耗時', fmtMs(t.loop_busy, 'avg'), fmtMs(t.loop_busy, 'max')]);
+
+			var extra = '';
+			if (t.sim) {
+				extra = '<div style="color:#f90;margin-top:4px;">driver 在模擬模式，沒有真實 USB 讀寫時間</div>';
+			} else if (!hasPort) {
+				extra = '<div style="color:#f90;margin-top:4px;">沒有存活的 U2D2 Port</div>';
+			}
+			// 估計總和：各段平均相加（Ports 是依序讀寫，所以寫入/讀取取各 Port 總和）
+			if (upOne !== null && downOne !== null && t.cmd_age && t.cmd_wait) {
+				var down = upOne + t.cmd_age.avg + t.cmd_wait.avg + wSum;
+				var up = rSum + downOne;
+				extra += '<div style="margin-top:6px;border-top:1px solid #444;padding-top:4px;">' +
+					'估計 網頁→馬達 ≈ <b style="color:#0f0">' + down.toFixed(1) + ' ms</b>' +
+					'　馬達→網頁 ≈ <b style="color:#0f0">' + up.toFixed(1) + ' ms</b></div>' +
+					'<div style="color:#888;font-size:11px;">網頁單程' + (clockBad ? '以 RTT/2 估計（時鐘不一致）' : '為實測') +
+					'；不含 walking_node 步態計算時間</div>';
+			}
+			el.innerHTML = rowsHtml(rows) + extra;
+		}
+
+		function rowsHtml(rows) {
+			var h = '<table style="border-collapse:collapse;width:100%;"><tr style="color:#888;"><td>項目</td><td style="text-align:right;">avg ms</td><td style="text-align:right;">max ms</td></tr>';
+			rows.forEach(function (r) {
+				h += '<tr><td style="padding-right:10px;">' + r[0] + '</td><td style="text-align:right;">' + r[1] + '</td><td style="text-align:right;padding-left:8px;">' + r[2] + '</td></tr>';
+			});
+			return h + '</table>';
+		}
+
+		var locationBack_Subscriber = new ROSLIB.Topic({
+			ros: ros,
+			name: '/locationBack',
+			messageType: 'tku_msgs/msg/Location'
+		});
+		// /locationBack 由 image_node 與 walking_web_bridge 各發一次，內容相同但到達
+		// 順序不保證。延遲一小段再重讀參數：既可合併兩則重複訊息，也確保
+		// walking_web_bridge 已經把 current_save_path 切到新策略的參數檔。
+		var lastLoadedLocation = null;
+		var locationReloadTimer = null;
+
+		locationBack_Subscriber.subscribe(function (msg) {
+			console.log("locationBack:", msg.data);
+			let loc = msg.data;
+
+			if (typeof loc === 'string') {
+				const parts = loc.split('/');
+				if (parts.length > 1 && parts[1].length > 0) {
+					loc = parts[0].trim();
+				}
+			}
+			document.getElementById('current-strategy-name').innerText = loc;
+			
+			// 如果策略切換到 lc，才顯示 LC_up 與 LC_down 的按鈕
+			let targetDisplay = (loc === 'sr') ? 'block' : 'none';
+			if (lastDisplayState !== targetDisplay) {
+				document.getElementById('extra-options').style.display = targetDisplay;
+				lastDisplayState = targetDisplay;
+				if (targetDisplay === 'none') {
+					const continuousRadio = document.querySelector('input[name="gender"][value="Continuous"]');
+					if (continuousRadio) {
+						continuousRadio.checked = true;
+						ContinuousFun();
+					}
+				}
+			}
+
+			// 切換 strategy 等於換了參數檔，數值必須重讀。
+			// 原本只有 sr <-> 非sr 之間（上面那條 ContinuousFun 路徑）才會重讀，
+			// ar -> bb 這種同類切換完全不會觸發。
+			const data = msg.data;
+			if (locationReloadTimer) { clearTimeout(locationReloadTimer); }
+			locationReloadTimer = setTimeout(function () {
+				if (data !== lastLoadedLocation) {
+					lastLoadedLocation = data;
+					console.log("strategy 切換，重讀走路參數:", data);
+					Load();
+				}
+			}, 300);
+		});
+
+		var SendBodyAuto_Topic = new ROSLIB.Topic({
+			ros: ros,
+			name: '/SendBodyAuto_Topic',
+			messageType: 'tku_msgs/Interface'
+		});
+		var ChangeContinuousValue_Topic = new ROSLIB.Topic({
+			ros: ros,
+			name: '/ChangeContinuousValue_Topic',
+			messageType: 'tku_msgs/Interface'
+		});
+		var Walkinggait_topic = new ROSLIB.Message({
+			x: 0,
+			y: 0,
+			z: 0,
+			theta: 0,
+			walking_mode: 0,
+			walking_state: 0,
+			sensor_mode: 0
+		});
+
+		var ContinousMode_Topic = new ROSLIB.Topic({
+			ros: ros,
+			name: '/ContinousMode_Topic',
+			messageType: 'std_msgs/Int16'
+		});
+		var ContinousMode_msg = new ROSLIB.Message({
+			data: 0
+		});
+		var Send_parameter = new ROSLIB.Topic({
+			ros: ros,
+			name: '/Send_parameter',
+			messageType: 'std_msgs/Bool'
+		});
+		var Send_parameter_msg = new ROSLIB.Message({
+			data: false
+		});
+		var walkingParamsUpdateTopic = new ROSLIB.Topic({
+			ros: ros,
+			name: '/walking_params_update',
+			messageType: 'std_msgs/String'
+		});
+		var Continuousback_Topic = new ROSLIB.Topic({
+			ros: ros,
+			name: '/walkinggait/Continuousback',
+			messageType: 'std_msgs/Bool'
+		});
+		var Continuousback_msg = new ROSLIB.Message({
+			data: false
+		});
+
+		var web_parameter_Topic = new ROSLIB.Topic({
+			ros: ros,
+			name: '/web/parameter_Topic',
+			messageType: 'tku_msgs/Parameter'
+		});
+		var web_lc_parameter_Topic = new ROSLIB.Topic({
+			ros: ros,
+			name: '/web/lc_parameter_Topic',
+			messageType: 'tku_msgs/LCParameter'
+		});
+
+		var LoadLCWalkingGaitParameterClient = new ROSLIB.Service({
+			ros: ros,
+			name: '/web/LoadLCWalkingGaitParameter',
+			serviceType: 'tku_msgs/LCWalkingGaitParameter'
+		});
+
+		var web_src_parameter_Topic = new ROSLIB.Topic({
+			ros: ros,
+			name: '/web/src_parameter_Topic',
+			messageType: 'tku_msgs/SRContinuousParameter'
+		});
+		var LoadSRContinuousParameterClient = new ROSLIB.Service({
+			ros: ros,
+			name: '/web/LoadSRContinuousParameter',
+			serviceType: 'tku_msgs/LoadSRContinuousParameter'
+		});
+
+		var parameter_msg = new ROSLIB.Message({
+			com_y_swing		: 0.0,
+			width_size		: 0,	// 相對調好 stand 的調整量
+			period_t		: 360,
+			t_dsp			: 0,
+			lift_height		: 2.5,
+			stand_height	: 0,	// 相對調好 stand 的調整量
+			com_height		: 40,
+			hip_roll   		: 0,
+			ankle_roll 		: 0,
+		});
+
+		var SensorSet_Publisher = new ROSLIB.Topic({
+			ros: ros,
+			name: '/sensorset',
+			messageType: 'tku_msgs/SensorSet'
+		});
+		var SensorSet_msg = new ROSLIB.Message({
+			reset: false,
+		});
+
+		// ZED 視覺里程計（驗證用）。注意這是「相機」的位移，而相機在頭部雲台上，
+		// 只轉頭不移動時數值也會變化 —— 目前僅供觀察，尚未做頭部補償。
+		var ZedOdom_Subscriber = null;
+		var ZedOdomReset_Client = new ROSLIB.Service({
+			ros: ros,
+			name: '/zed/zed_node/reset_odometry',
+			serviceType: 'std_srvs/Trigger'
+		});
+
+		// ZED IMU 歸零：沿用與上面同一個 SensorSet 型別，只是走不同 topic
+		var ZedSensorSet_Publisher = new ROSLIB.Topic({
+			ros: ros,
+			name: '/zed_sensorset',
+			messageType: 'tku_msgs/SensorSet'
+		});
+		var ZedSensorSet_msg = new ROSLIB.Message({
+			reset: false,
+		});
+
+		var LoadWalkingGaitParameterClient = new ROSLIB.Service({
+			ros: ros,
+			name: '/web/LoadWalkingGaitParameter',
+			serviceType: 'tku_msgs/WalkingGaitParameter'
+		});
+		var WalkingGaitParameter_request = new ROSLIB.ServiceRequest({
+			mode: 0
+		});
+
+		//-----
+		var ZedImu_Subscriber = null;
+		var XsensImu_Subscriber = null;
+
+		var connectFlag = false;
+		var myAddress = window.ROBOT_CONFIG.ip;
+		
+		var Thetavaluetmp = 0;
+		var Xvaluetmp = 0;
+		var Yvaluetmp = 0;
+		var statetype = 0;
+		var ContinousModetmp = 0;
+
+		/* Kick Ball Variables End */
+		document.onkeydown = getKeyboard;
+
+		function getKeyboard(e) {
+			// 游標在文字輸入框 / 下拉選單裡時不觸發：在參數欄位打字（例如 d、e、s、w）
+			// 不該送出走路指令，R 也不該把 X / Y / Theta 歸零（2026-11-25 修正）
+			var t = (e || window.event).target;
+			if (t && (t.isContentEditable || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' ||
+				(t.tagName === 'INPUT' && !/^(button|submit|reset|radio|checkbox)$/i.test(t.type)))) {
+				return;
+			}
+			switch(window.event.keyCode)
+			{
+				case 87:	//W, Forward
+					ForwardFun();
+					break;
+				case 83:	//S, Backward
+					BackwardFun();
+					break;
+				case 65:	//A, Left Move
+					LeftFun();
+					break;
+				case 68:	//D, Right Move
+					RightFun();
+					break;
+				case 81:	//Q, Left Turn
+					LeftTurnFun();
+					break;
+				case 69:	//E, Right Turn
+					RightTurnFun();
+					break;
+               case 82:
+                   ResetFun();					
+			}
+		}
+
+		// 參數輸入框只能輸入數字（2026-11-25）：
+		// 步態的 X / Y / Z / Theta 與四組步態參數，打字或貼上時把非數字的字元濾掉，
+		// 只留 0-9、開頭一個負號、一個小數點。感測器的顯示欄不限制（由程式寫入）。
+		(function () {
+			var AREAS = ['walkinggaitcontrol', 'continuousstep', 'lcupstep', 'lcdownstep', 'lccontinuousstep'];
+			function isNumField(el) {
+				if (!el || el.tagName !== 'INPUT' || el.type !== 'text' || el.readOnly) return false;
+				for (var i = 0; i < AREAS.length; i++) {
+					var a = document.getElementById(AREAS[i]);
+					if (a && a.contains(el)) return true;
+				}
+				return false;
+			}
+			function clean(v) {
+				var neg = /^\s*-/.test(v);
+				var s = v.replace(/[^0-9.]/g, '');
+				var dot = s.indexOf('.');
+				if (dot >= 0) s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '');
+				return (neg ? '-' : '') + s;
+			}
+			document.addEventListener('input', function (e) {
+				var el = e.target;
+				if (!isNumField(el)) return;
+				var v = el.value, c = clean(v);
+				if (c === v) return;
+				var pos = el.selectionStart - (v.length - c.length);
+				el.value = c;
+				try { el.setSelectionRange(Math.max(0, pos), Math.max(0, pos)); } catch (err) { /* ignore */ }
+			}, true);
+			// 手機 / 平板跳出數字鍵盤
+			window.addEventListener('DOMContentLoaded', function () {
+				AREAS.forEach(function (id) {
+					var a = document.getElementById(id);
+					if (!a) return;
+					[].forEach.call(a.querySelectorAll('input[type=text]'), function (el) {
+						if (!el.readOnly) el.setAttribute('inputmode', 'decimal');
+					});
+				});
+			});
+		})();
+
+		// ---- 走路狀態同步（2026-11-25）----
+		// 原本 Generate 只靠自己的 ContinousModetmp 記「現在是不是在走」，
+		// 別的網頁 / 策略送出開始停止、或走完單步自動停下來時，這頁都不知道，
+		// 下次按 Generate 就會送出相反的指令。
+		//   1. 訂閱 /ContinousMode_Topic：任何人送出開始(1) / 停止(0) 都跟著更新
+		//   2. 訂閱 /walking_state（std_msgs/Bool，walking_node 回報的真實狀態，latched）
+		//      後端還沒提供時收不到，只靠第 1 點
+		// walkingActive 給畫面用（新版的 Generate 會顯示走路中）。
+		var walkingActive = false;
+		function ApplyWalkingState(on) {
+			walkingActive = !!on;
+			ContinousModetmp = walkingActive ? 1 : 0;
+		}
+		var ContinousModeEcho_Topic = new ROSLIB.Topic({
+			ros: ros,
+			name: '/ContinousMode_Topic',
+			messageType: 'std_msgs/Int16'
+		});
+		ContinousModeEcho_Topic.subscribe(function (msg) {
+			// 上下樓梯（SR_up / SR_down）是單步，送 1 只代表走一步，不算進入連續走路
+			if (msg.data === 1 && (statetype == 1 || statetype == 2)) return;
+			ApplyWalkingState(msg.data === 1);
+		});
+		var WalkingState_Topic = new ROSLIB.Topic({
+			ros: ros,
+			name: '/walking_state',
+			messageType: 'std_msgs/Bool'
+		});
+		WalkingState_Topic.subscribe(function (msg) {
+			ApplyWalkingState(msg.data === true);
+		});
+
+		function createTopics() {
+			// Xsens MTi：xsens_bridge 除了餵 /package/sensorpackage（walking_node 與
+			// 策略吃的那條，與 Arduino IMU 共用），另外發一份完整資料到 /xsens_imu/data。
+			// rate_hz / alive 是判斷「IMU 到底有沒有活著」的依據 —— 排線鬆脫時
+			// SensorPackage 會靜靜卡在舊值，只有這裡看得出來。
+			try {
+			if(XsensImu_Subscriber != null)
+			{
+				XsensImu_Subscriber.unsubscribe();
+			}
+			XsensImu_Subscriber = new ROSLIB.Topic({
+			ros: ros,
+			name: '/xsens_imu/data',
+			messageType: 'tku_msgs/XsensImu'
+			});
+			XsensImu_Subscriber.subscribe(function (msg)
+			{
+				// 與 ZED 同樣全程包 try/catch：Xsens 掛掉不該讓同一條 websocket 上
+				// 的其他 topic（例如 /locationBack）跟著停擺
+				try {
+					var setv = function(id, v) {
+						var el = document.getElementById(id);
+						if (el) { el.value = v; }
+					};
+					setv("XsensRoll",  msg.roll.toFixed(1));
+					setv("XsensPitch", msg.pitch.toFixed(1));
+					setv("XsensYaw",   msg.yaw.toFixed(1));
+					setv("XsensGyroX", msg.angular_velocity[0].toFixed(1));
+					setv("XsensGyroY", msg.angular_velocity[1].toFixed(1));
+					setv("XsensGyroZ", msg.angular_velocity[2].toFixed(1));
+					setv("XsensAccX",  msg.free_acceleration[0].toFixed(2));
+					setv("XsensAccY",  msg.free_acceleration[1].toFixed(2));
+					setv("XsensAccZ",  msg.free_acceleration[2].toFixed(2));
+
+					// 狀態列：alive 為 false 時染紅，走路中排線鬆脫要一眼看得出來
+					var st = document.getElementById("XsensStatus");
+					if (st) {
+						st.value = msg.rate_hz.toFixed(0) + "Hz "
+							+ (msg.alive ? "OK" : "NO DATA")
+							+ (msg.zeroed ? " zeroed" : "");
+						st.style.backgroundColor = msg.alive ? "#d8f5d8" : "#f5d8d8";
+					}
+				} catch (e) {
+					console.warn("XsensImu 更新失敗:", e);
+				}
+			});
+			} catch (e) {
+				console.warn("XsensImu 訂閱失敗（tku_msgs 是否已重新 build？）:", e);
+			}
+
+			// ZED 內建 IMU（zed_imu_node 已降頻到 20Hz，這裡直接照收）
+			try {
+			if(ZedImu_Subscriber != null)
+			{
+				ZedImu_Subscriber.unsubscribe();
+			}
+			ZedImu_Subscriber = new ROSLIB.Topic({
+			ros: ros,
+			name: '/zed_imu/data',
+			messageType: 'tku_msgs/ZedImu'
+			});
+			ZedImu_Subscriber.subscribe(function (msg)
+			{
+				// 全程包 try/catch：ZED IMU 是附加功能，它出問題不該影響
+				// 同一條 websocket 上的其他 topic（例如 /locationBack）
+				try {
+					var setv = function(id, v) {
+						var el = document.getElementById(id);
+						if (el) { el.value = v; }
+					};
+					setv("ZedRoll",  msg.roll.toFixed(1));
+					setv("ZedPitch", msg.pitch.toFixed(1));
+					setv("ZedYaw",   msg.yaw.toFixed(1));
+					setv("ZedGyroX", msg.angular_velocity[0].toFixed(1));
+					setv("ZedGyroY", msg.angular_velocity[1].toFixed(1));
+					setv("ZedGyroZ", msg.angular_velocity[2].toFixed(1));
+					setv("ZedAccX",  msg.linear_acceleration[0].toFixed(2));
+					setv("ZedAccY",  msg.linear_acceleration[1].toFixed(2));
+					setv("ZedAccZ",  msg.linear_acceleration[2].toFixed(2));
+				} catch (e) {
+					console.warn("ZedImu 更新失敗:", e);
+				}
+			});
+			} catch (e) {
+				console.warn("ZedImu 訂閱失敗（tku_msgs 是否已重新 build？）:", e);
+			}
+
+			try {
+			if(ZedOdom_Subscriber != null) { ZedOdom_Subscriber.unsubscribe(); }
+			ZedOdom_Subscriber = new ROSLIB.Topic({
+			ros: ros,
+			name: '/zed/zed_node/odom',
+			messageType: 'nav_msgs/Odometry',
+			throttle_rate: 100
+			});
+			ZedOdom_Subscriber.subscribe(function (msg) {
+				try {
+					var p = msg.pose.pose.position, q = msg.pose.pose.orientation;
+					var siny = 2.0 * (q.w * q.z + q.x * q.y);
+					var cosy = 1.0 - 2.0 * (q.y * q.y + q.z * q.z);
+					var yaw = Math.atan2(siny, cosy) * 180.0 / Math.PI;
+					var setv = function(id, v) { var e = document.getElementById(id); if (e) { e.value = v; } };
+					setv("OdomX",   (p.x * 100).toFixed(1));
+					setv("OdomY",   (p.y * 100).toFixed(1));
+					setv("OdomZ",   (p.z * 100).toFixed(1));
+					setv("OdomYaw", yaw.toFixed(1));
+				} catch (e) { console.warn("Odom 更新失敗:", e); }
+			});
+			} catch (e) {
+				console.warn("Odom 訂閱失敗:", e);
+			}
+
+		}
+
+		function enterAddress() {
+			if (connectFlag) {
+				ros.close();
+				connectFlag = false;
+			}
+
+			console.log("connect is", connectFlag);
+			myAddress = document.getElementById("addressSelect").value;
+			console.log("Connecting address is", myAddress);
+
+			const state = ros.socket ? ros.socket.readyState : WebSocket.CLOSED;
+			if (state === WebSocket.OPEN || state === WebSocket.CONNECTING || state === WebSocket.CLOSING) {
+				ros.close();
+				console.log("state is", state);
+				ros.once('close', () => ros.connect("ws://" + myAddress + ":9090"));
+			} else {
+				ros.connect("ws://" + myAddress + ":9090");
+			}
+			strategylocation();
+		}
+
+		var location_strategy = new ROSLIB.Topic({
+			ros: ros,
+			name: '/location',
+			messageType: 'tku_msgs/location'
+		});
+
+		var location_msg = new ROSLIB.Message({
+			data: ""
+
+		});
+
+		function strategylocation() {
+			var current_display = document.getElementById('current-strategy-name').innerText;
+			var target_strategy = (current_display === "---" || current_display === "WAITING...") ? "ar" : current_display;
+			location_msg.data = "/home/iclab/ros2_adult/src/strategy/strategy/" + target_strategy + "/Parameter";
+			console.log(`連線後保持策略: ${target_strategy}, 路徑: ${location_msg.data}`);
+			location_strategy.publish(location_msg);
+		}
+
+		function LeftTurnFun() {
+			Thetavaluetmp = Number(Thetavaluetmp) + 1;
+			document.getElementById("Thetavalue").value = Thetavaluetmp;
+			if (statetype == 0 || statetype == 3 || statetype == 7 || statetype == 8) {
+				ChangeContinuousValueFun();
+			}
+		}
+
+		function ForwardFun() {
+			Xvaluetmp = Number(Xvaluetmp) + 100;
+			document.getElementById("Xvalue").value = Xvaluetmp;
+			if (statetype == 0 || statetype == 3 || statetype == 7 || statetype == 8) {
+				ChangeContinuousValueFun();
+			}
+		}
+
+		function RightTurnFun() {
+			Thetavaluetmp = Number(Thetavaluetmp) - 1;
+			document.getElementById("Thetavalue").value = Thetavaluetmp;
+			if (statetype == 0 || statetype == 3 || statetype == 7 || statetype == 8) {
+				ChangeContinuousValueFun();
+			}
+		}
+
+		function LeftFun() {
+			Yvaluetmp = Number(Yvaluetmp) + 100;
+			document.getElementById("Yvalue").value = Yvaluetmp;
+			if (statetype == 0 || statetype == 3 || statetype == 7 || statetype == 8) {
+				ChangeContinuousValueFun();
+			}
+		}
+
+		function RightFun() {
+			Yvaluetmp = Number(Yvaluetmp) - 100;
+			document.getElementById("Yvalue").value = Yvaluetmp;
+			if (statetype == 0 || statetype == 3 || statetype == 7 || statetype == 8) {
+				ChangeContinuousValueFun();
+			}
+		}
+
+		function BackwardFun() {
+			Xvaluetmp = Number(Xvaluetmp) - 100;
+			document.getElementById("Xvalue").value = Xvaluetmp;
+			if (statetype == 0 || statetype == 3 || statetype == 7 || statetype == 8) {
+				ChangeContinuousValueFun();
+			}
+		}
+		
+		function ResetFun(){
+           document.getElementById("Xvalue").value = 0;
+           document.getElementById("Yvalue").value = 0;
+           document.getElementById("Thetavalue").value = 0;
+           Xvaluetmp = 0;
+           Yvaluetmp = 0;
+           Thetavaluetmp = 0;
+           if (statetype == 0 || statetype == 3 || statetype == 7 || statetype == 8) {
+               ChangeContinuousValueFun();
+           }
+       }
+
+		
+		function Generate() {
+			if (statetype == 1 || statetype == 2) {
+				ContinousMode_msg.data = 1;
+				ContinousModetmp = 0;
+			} else if (statetype == 0 || statetype == 3 || statetype == 7 || statetype == 8) {
+				if (ContinousModetmp == 0) {
+					ContinousMode_msg.data = 1;
+					ContinousModetmp = 1;
+				} else {
+					ContinousMode_msg.data = 0;
+					ContinousModetmp = 0;
+				}
+			}
+			ContinousMode_Topic.publish(ContinousMode_msg);
+			SendBodyAutoFun();
+		}
+
+		// IMU_Control 選單若被註解掉就取不到，回傳 0 (No_IMU) 作為預設
+		function getIMUControlMode() {
+			var el = document.getElementById("IMU_Control");
+			return el ? el.value : 0;
+		}
+
+		function ChangeContinuousValueFun() {
+			Walkinggait_topic.x = Number(Xvaluetmp);
+			Walkinggait_topic.y = Number(Yvaluetmp);
+			Walkinggait_topic.z = 0;
+			Walkinggait_topic.theta = Number(Thetavaluetmp);
+			Walkinggait_topic.walking_mode = Number(statetype);
+			// IMU_Control 選單目前被註解掉了，元素不存在時退回 0 (No_IMU) 而非拋錯
+			Walkinggait_topic.sensor_mode = Number(getIMUControlMode());
+			console.log(Walkinggait_topic.sensor_mode);
+			ChangeContinuousValue_Topic.publish(Walkinggait_topic);
+		}
+
+		function SendBodyAutoFun() {
+			Walkinggait_topic.x = Number(Xvaluetmp);
+			Walkinggait_topic.y = Number(Yvaluetmp);
+			Walkinggait_topic.z = 0;
+			Walkinggait_topic.theta = Number(Thetavaluetmp);
+			Walkinggait_topic.walking_mode = Number(statetype);
+			// IMU_Control 選單目前被註解掉了，元素不存在時退回 0 (No_IMU) 而非拋錯
+			Walkinggait_topic.sensor_mode = Number(getIMUControlMode());
+			console.log(Walkinggait_topic.sensor_mode);
+			SendBodyAuto_Topic.publish(Walkinggait_topic);
+		}
+
+		function changeXvalue(value) {
+			Xvaluetmp = value;
+			document.getElementById("Xvalue").value = Xvaluetmp;
+		}
+
+		function changeYvalue(value) {
+			Yvaluetmp = value;
+			document.getElementById("Yvalue").value = Yvaluetmp;
+		}
+
+		function changethetavalue(value) {
+			Thetavaluetmp = value;
+			document.getElementById("Thetavalue").value = Thetavaluetmp;
+		}
+
+		function ContinuousFun() {
+			statetype = 0;
+			Load();
+			document.getElementById("continuousstep").style.display = "inline";
+			document.getElementById("lcupstep").style.display = "none";
+			document.getElementById("lcdownstep").style.display = "none";
+			document.getElementById("lccontinuousstep").style.display = "none";
+		}
+
+		function LC_upFun() {
+			statetype = 1;
+			Load();
+			document.getElementById("continuousstep").style.display = "none";
+			document.getElementById("lcupstep").style.display = "inline";
+			document.getElementById("lcdownstep").style.display = "none";
+			document.getElementById("lccontinuousstep").style.display = "none";
+		}
+
+		function LC_downFun() {
+			statetype = 2;
+			Load();
+			document.getElementById("continuousstep").style.display = "none";
+			document.getElementById("lcupstep").style.display = "none";
+			document.getElementById("lcdownstep").style.display = "inline";
+			document.getElementById("lccontinuousstep").style.display = "none";
+		}
+
+		function LC_continuousFun() {
+			statetype = 3;
+			Load();
+			document.getElementById("continuousstep").style.display = "none";
+			document.getElementById("lcupstep").style.display = "none";
+			document.getElementById("lcdownstep").style.display = "none";
+			document.getElementById("lccontinuousstep").style.display = "inline";
+			ContinousModetmp = 0;
+		}
+
+		function Load() {
+			// Continuousback 這個 checkbox 目前被註解掉了，getElementById 會回 null。
+			// 這裡若丟出例外，會中斷 ros 'connection' 的 listener 鏈，
+			// 讓頁面載入時排隊的 subscribe（例如 /locationBack）永遠送不出去。
+			var cb = document.getElementById("Continuousback");
+			if (cb) {
+				Continuousback_msg.data = cb.checked;
+				Continuousback_Topic.publish(Continuousback_msg);
+			}
+
+			WalkingGaitParameter_request.mode = Number(statetype);
+
+			if (statetype === 0) {
+				LoadWalkingGaitParameterClient.callService(WalkingGaitParameter_request, function (res) {
+					document.getElementById("com_y_swing").value = res.com_y_swing;
+					document.getElementById("WidthSize").value = res.width_size;
+					document.getElementById("period_t").value = res.period_t;
+					document.getElementById("T_DSP").value = res.t_dsp;
+					document.getElementById("lift_height").value = res.lift_height;
+					document.getElementById("stand_height").value = res.stand_height;
+					// document.getElementById("com_height").value = res.com_height;   // Continuous 的 COM_HEIGHT 固定 40，欄位已拿掉
+					// hip_roll / ankle_roll 欄位已隱藏：記下讀到的值，Save 時原樣存回
+					hiddenHipRoll = Number(res.hip_roll) || 0;
+					hiddenAnkleRoll = Number(res.ankle_roll) || 0;
+					if(document.getElementById("hip_roll")) document.getElementById("hip_roll").value = res.hip_roll;
+					if(document.getElementById("ankle_roll")) document.getElementById("ankle_roll").value = res.ankle_roll;
+				});
+			} else if (statetype === 1 || statetype === 2) {
+				LoadLCWalkingGaitParameterClient.callService(WalkingGaitParameter_request, function (res) {
+					var prefix = (statetype === 1) ? "lu" : "ld";
+					document.getElementById(prefix + "period_t").value = res.period_t;
+					document.getElementById(prefix + "com_y_swing").value = res.com_y_swing;
+					document.getElementById(prefix + "width_size").value = res.width_size;
+					document.getElementById(prefix + "osc_lockrange").value = res.t_dsp;
+					document.getElementById(prefix + "now_stand_height").value = res.stand_height;
+					document.getElementById(prefix + "now_com_height").value = res.com_height;
+					document.getElementById(prefix + "base_lift_z").value = res.board_high;
+					document.getElementById(prefix + "Clearance").value = res.clearance;
+				});
+			} else if (statetype === 3) {
+				LoadSRContinuousParameterClient.callService(WalkingGaitParameter_request, function (res) {
+					document.getElementById("lccperiod_t").value = res.period_t;
+					document.getElementById("lcccom_y_swing").value = res.com_y_swing;
+					document.getElementById("lccwidth_size").value = res.width_size;
+					document.getElementById("lccosc_lockrange").value = res.t_dsp;
+					document.getElementById("lccnow_stand_height").value = res.stand_height;
+					document.getElementById("lccnow_com_height").value = res.com_height;
+					document.getElementById("lccbase_lift_z").value = res.board_high;
+					document.getElementById("lccClearance").value = res.clearance;
+					document.getElementById("lccimukp").value = res.imukp;
+					document.getElementById("lccimukd").value = res.imukd;
+					document.getElementById("lcctarget_pitch").value = res.target_pitch;
+					document.getElementById("lcctarget_roll").value = res.target_roll;
+					document.getElementById("lccyaw_kp").value = res.yaw_kp;
+					document.getElementById("lccmax_correction").value = res.max_correction;
+				});
+			}
+		}
+
+		var hiddenHipRoll = 0, hiddenAnkleRoll = 0;   // Continuous 的 hip_roll / ankle_roll（欄位已隱藏）
+
+		function Save() {
+			var s_type = Number(statetype);
+			function getVal(id, defaultVal) {
+				var el = document.getElementById(id);
+				if (el && el.value !== "") {
+					var n = toNum(el.value);
+					if (!isNaN(n)) return n;
+				}
+				return defaultVal;
+			}
+
+			if (s_type === 0) {
+				var msg_to_send = new ROSLIB.Message({
+					mode: s_type,
+					com_y_swing: getVal("com_y_swing", 0),
+					width_size: getVal("WidthSize", 0),
+					period_t: getVal("period_t", 360),
+					t_dsp: getVal("T_DSP", 0),
+					lift_height: getVal("lift_height", 2.5),
+					stand_height: getVal("stand_height", 0),
+					com_height: getVal("com_height", 40),
+					hip_roll: getVal("hip_roll", hiddenHipRoll),
+					ankle_roll: getVal("ankle_roll", hiddenAnkleRoll)
+				});
+				web_parameter_Topic.publish(msg_to_send);
+			} else if (s_type === 1 || s_type === 2) {
+				var prefix = (s_type === 1) ? "lu" : "ld";
+				var lc_msg_to_send = new ROSLIB.Message({
+					mode: s_type,
+					period_t: getVal(prefix + "period_t", 360),
+					com_y_swing: getVal(prefix + "com_y_swing", 0),
+					width_size: getVal(prefix + "width_size", 0),
+					t_dsp: getVal(prefix + "osc_lockrange", 0),
+					lift_height: getVal(prefix + "Clearance", 0),
+					stand_height: getVal(prefix + "now_stand_height", 0),
+					com_height: getVal(prefix + "now_com_height", 0),
+					board_high: getVal(prefix + "base_lift_z", 0),
+					clearance: getVal(prefix + "Clearance", 3.0),
+					hip_roll: getVal(prefix + "Hip_roll", 0),
+					ankle_roll: getVal(prefix + "Ankle_roll", 0)
+				});
+				web_lc_parameter_Topic.publish(lc_msg_to_send);
+			} else if (s_type === 3) {
+				var lcc_msg_to_send = new ROSLIB.Message({
+					mode: s_type,
+					period_t: getVal("lccperiod_t", 360),
+					com_y_swing: getVal("lcccom_y_swing", 0),
+					width_size: getVal("lccwidth_size", 0),
+					t_dsp: getVal("lccosc_lockrange", 0),
+					stand_height: getVal("lccnow_stand_height", 0),
+					com_height: getVal("lccnow_com_height", 0),
+					board_high: getVal("lccbase_lift_z", 0),
+					clearance: getVal("lccClearance", 3.0),
+					imukp: getVal("lccimukp", 0),
+					imukd: getVal("lccimukd", 0),
+					target_pitch: getVal("lcctarget_pitch", 0),
+					target_roll: getVal("lcctarget_roll", 0),
+					yaw_kp: getVal("lccyaw_kp", 0),
+					max_correction: getVal("lccmax_correction", 0)
+				});
+				web_src_parameter_Topic.publish(lcc_msg_to_send);
+			}
+		}
+
+		// 走路的控制週期（walking_node 固定 sample_time = 20 ms）
+		var SAMPLE_TIME_MS = 20;
+
+		// width_size / STAND_HEIGHT = 相對調好 stand 的調整量 (cm)，可填負數：0 = 維持 stand
+		//   width_size  : + 往外開，- 往內縮
+		//   STAND_HEIGHT: + 站高，- 蹲低
+
+		// 與後端 Python round()（四捨六入五成雙）相同的取整，算出實際生效的 period_t
+		function effectivePeriod(p) {
+			var x = p / SAMPLE_TIME_MS, f = Math.floor(x), r = x - f, n;
+			if (Math.abs(r - 0.5) < 1e-9) n = (f % 2 === 0) ? f : f + 1;
+			else n = Math.round(x);
+			return Math.max(1, n) * SAMPLE_TIME_MS;
+		}
+
+		// 字串轉數字：中文輸入法的全形負號 / 數字 / 小數點（－ − – — ０-９ ．）先轉半形，不是數字回傳 NaN
+		function toNum(v) {
+			var t = String(v).trim()
+				.replace(/[－−–—‐]/g, "-")
+				.replace(/[＋]/g, "+")
+				.replace(/[．。]/g, ".")
+				.replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+			return (t === "" || t === "-" || t === "+") ? NaN : Number(t);
+		}
+
+		// 讀欄位數值，找不到元素或不是數字時回傳 0
+		function getSendVal(id) {
+			var el = document.getElementById(id);
+			if (!el) return 0;
+			var n = toNum(el.value);
+			return isNaN(n) ? 0 : n;
+		}
+
+		// 共用的發送：通知後端 + 發 JSON 到 /walking_params_update
+		function publishWalkingParams(params, tag) {
+			Send_parameter_msg.data = true;
+			Send_parameter.publish(Send_parameter_msg);
+
+			const msg = new ROSLIB.Message({
+				data: JSON.stringify(params)
+			});
+			console.log("publish /walking_params_update [" + tag + "]:", params);
+			walkingParamsUpdateTopic.publish(msg);
+		}
+
+		// 步態參數：不含 width_size / STAND_HEIGHT，改這些不會動到姿態
+		function SendGaitParam() {
+			var params = {};
+
+			if (statetype === 0) {
+				params = {
+					"period_t":    getSendVal("period_t"),
+					"Tdsp":        getSendVal("T_DSP"),
+					"COM_HEIGHT":  40,   // 大人型固定 40（欄位已拿掉）
+					"lift_height": getSendVal("lift_height"),
+					"com_y_swing": getSendVal("com_y_swing")
+					// hip_roll / ankle_roll 欄位已隱藏，不送（後端維持參數檔裡的值）
+				};
+			} else if (statetype === 1 || statetype === 2) {
+				var prefix = (statetype === 1) ? "lu" : "ld";
+				params = {
+					"com_y_swing": getSendVal(prefix + "com_y_swing"),
+					"period_t":    getSendVal(prefix + "period_t"),
+					"Tdsp":        getSendVal(prefix + "osc_lockrange"),
+					"lift_height": getSendVal(prefix + "Clearance"),
+					"Board_High":  getSendVal(prefix + "base_lift_z"),
+					"COM_HEIGHT":  getSendVal(prefix + "now_com_height"),
+					"Clearance":   getSendVal(prefix + "Clearance")
+				};
+			} else if (statetype === 3) {
+				params = {
+					"com_y_swing":    getSendVal("lcccom_y_swing"),
+					"period_t":       getSendVal("lccperiod_t"),
+					"Tdsp":           getSendVal("lccosc_lockrange"),
+					"Board_High":     getSendVal("lccbase_lift_z"),
+					"COM_HEIGHT":     getSendVal("lccnow_com_height"),
+					"Clearance":      getSendVal("lccClearance"),
+					"imukp":          getSendVal("lccimukp"),
+					"imukd":          getSendVal("lccimukd"),
+					"target_pitch":   getSendVal("lcctarget_pitch"),
+					"target_roll":    getSendVal("lcctarget_roll"),
+					"yaw_kp":         getSendVal("lccyaw_kp"),
+					"max_correction": getSendVal("lccmax_correction")
+				};
+			}
+
+			var p = params["period_t"], pe = effectivePeriod(p);
+			if (pe !== p) {
+				alert("period_t = " + p + " 不是 " + SAMPLE_TIME_MS + " 的倍數，實際會以 " + pe + " ms 執行。");
+			}
+			publishWalkingParams(params, "gait");
+		}
+
+		// 姿態參數：width_size / STAND_HEIGHT，會直接改變機器人站姿，單獨送
+		function SendPostureParam() {
+			var params = {};
+			if (statetype === 0) {
+				params = {
+					"width_size":   getSendVal("WidthSize"),
+					"STAND_HEIGHT": getSendVal("stand_height")
+				};
+			} else {
+				var prefix = (statetype === 1) ? "lu" : (statetype === 2) ? "ld" : "lcc";
+				params = {
+					"width_size":   getSendVal(prefix + "width_size"),
+					"STAND_HEIGHT": getSendVal(prefix + "now_stand_height")
+				};
+			}
+			publishWalkingParams(params, "posture");
+		}
+		// ＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+		// 網頁端參數
+		
+		function changecom_y_swing_value(value) {
+			com_y_swing_tmp = value;
+			switch (statetype) {
+				case 0: document.getElementById("com_y_swing").value = com_y_swing_tmp; break;
+				case 1: document.getElementById("lucom_y_swing").value = com_y_swing_tmp; break;
+				case 2: document.getElementById("ldcom_y_swing").value = com_y_swing_tmp; break;
+				case 3: document.getElementById("lcccom_y_swing").value = com_y_swing_tmp; break;
+			}
+		}
+		function changeWidthSize_value(value){
+			var n = toNum(value);
+			width_size_tmp = isNaN(n) ? 0 : n;   // 可填負數：- 往內縮
+			switch (statetype) {
+				case 0: document.getElementById("WidthSize").value = width_size_tmp; break;
+				case 1: document.getElementById("luwidth_size").value = width_size_tmp; break;
+				case 2: document.getElementById("ldwidth_size").value = width_size_tmp; break;
+				case 3: document.getElementById("lccwidth_size").value = width_size_tmp; break;
+			}
+		}
+		function changeperiod_t_value(value) {
+			period_t_tmp = value;
+			switch (statetype) {
+				case 0: document.getElementById("period_t").value = period_t_tmp; break;
+				case 1: document.getElementById("luperiod_t").value = period_t_tmp; break;
+				case 2: document.getElementById("ldperiod_t").value = period_t_tmp; break;
+				case 3: document.getElementById("lccperiod_t").value = period_t_tmp; break;
+			}
+		}
+		function changeT_DSP_value(value){
+			t_dsp_tmp = value;
+			switch (statetype) {
+				case 0: document.getElementById("T_DSP").value = t_dsp_tmp; break;
+			}
+		}
+		function changelift_height_value(value) {
+			lift_height_tmp = value;
+			switch (statetype) {
+				case 0: document.getElementById("lift_height").value = lift_height_tmp; break;
+			}
+		}
+		function change_stand_height_value(value) {
+			var n = toNum(value);
+			stand_height_tmp = isNaN(n) ? 0 : n;   // 可填負數：- 蹲低
+			switch (statetype) {
+				case 0: document.getElementById("stand_height").value = stand_height_tmp; break;
+			}
+		}
+		function change_com_height_value(value) {
+			com_height_tmp = value;
+			switch (statetype) {
+				case 0: document.getElementById("com_height").value = com_height_tmp; break;
+			}
+		}
+
+		//SR 專用參數
+		function changeosc_lockrange_value(value) {
+			osc_lockrange_tmp = value;
+			switch (statetype) {
+				case 1: document.getElementById("luosc_lockrange").value = osc_lockrange_tmp; break;
+				case 2: document.getElementById("ldosc_lockrange").value = osc_lockrange_tmp; break;
+				case 3: document.getElementById("lccosc_lockrange").value = osc_lockrange_tmp; break;
+			}
+		}
+		function changebase_lift_z_value(value) {
+			base_lift_z_tmp = value;
+			switch (statetype) {
+				case 1: document.getElementById("lubase_lift_z").value = base_lift_z_tmp; break;
+				case 2: document.getElementById("ldbase_lift_z").value = base_lift_z_tmp; break;
+				case 3: document.getElementById("lccbase_lift_z").value = base_lift_z_tmp; break;
+			}
+		}
+		function changenow_stand_height_value(value) {
+			var n = toNum(value);
+			now_stand_height_tmp = isNaN(n) ? 0 : n;   // 可填負數：- 蹲低
+			switch (statetype) {
+				case 1: document.getElementById("lunow_stand_height").value = now_stand_height_tmp; break;
+				case 2: document.getElementById("ldnow_stand_height").value = now_stand_height_tmp; break;
+				case 3: document.getElementById("lccnow_stand_height").value = now_stand_height_tmp; break;
+			}
+		}
+		function changenow_com_height_value(value) {
+			now_com_height_tmp = value;
+			switch (statetype) {
+				case 1: document.getElementById("lunow_com_height").value = now_com_height_tmp; break;
+				case 2: document.getElementById("ldnow_com_height").value = now_com_height_tmp; break;
+				case 3: document.getElementById("lccnow_com_height").value = now_com_height_tmp; break;
+			}
+		}
+		function changeClearance(value) {
+			clearance_tmp = value;
+			switch (statetype) {
+				case 1: document.getElementById("luClearance").value = clearance_tmp; break;
+				case 2: document.getElementById("ldClearance").value = clearance_tmp; break;
+				case 3: document.getElementById("lccClearance").value = clearance_tmp; break;
+			}
+		}
+		// ＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
+		
+		// function changeContinuousback() 
+		// {
+		// 	if (document.getElementById("Continuousback").checked) {
+		// 		Continuousback_msg.data = true;
+		// 		console.log("checked");
+		// 	}
+		// 	else {
+		// 		Continuousback_msg.data = false;
+		// 		console.log("unchecked");
+		// 	}
+		// 	Continuousback_Topic.publish(Continuousback_msg);
+		// }
+
+		function SendSensorSet()
+		{
+			SensorSet_msg.reset = true;
+			SensorSet_Publisher.publish(SensorSet_msg);
+			if (SensorSet_msg.reset == true)
+			{
+				SensorSet_msg.reset = false;
+			}
+		}
+
+		function SendZedSensorSet()
+		{
+			ZedSensorSet_msg.reset = true;
+			ZedSensorSet_Publisher.publish(ZedSensorSet_msg);
+			ZedSensorSet_msg.reset = false;
+		}
+
+		function SendOdomReset()
+		{
+			ZedOdomReset_Client.callService(new ROSLIB.ServiceRequest({}), function (res) {
+				console.log("reset_odometry:", res.success, res.message);
+			});
+		}
+		window.addEventListener('DOMContentLoaded', function () {
+			let loc = window.currentStrategy || "";
+			if (typeof loc === 'string') {
+				loc = loc.replace(/^\/+/, '');
+				loc = loc.split('/')[0].trim();
+			}
+			document.getElementById('current-strategy-name').innerText = loc || '---';
+			console.log('開機讀取到的 location:', loc);
+
+			let targetDisplay = (loc === 'sr') ? 'block' : 'none';
+			let extraOpts = document.getElementById('extra-options');
+			if(extraOpts) extraOpts.style.display = targetDisplay;
+			lastDisplayState = targetDisplay;
+
+			if (targetDisplay === 'none') {
+				const continuousRadio = document.querySelector('input[name="gender"][value="Continuous"]');
+				if (continuousRadio) continuousRadio.checked = true;
+				statetype = 0; 
+				if(document.getElementById("continuousstep")) document.getElementById("continuousstep").style.display = "inline";
+				if(document.getElementById("lcupstep")) document.getElementById("lcupstep").style.display = "none";
+				if(document.getElementById("lcdownstep")) document.getElementById("lcdownstep").style.display = "none";
+				if(document.getElementById("lccontinuousstep")) document.getElementById("lccontinuousstep").style.display = "none";
+			}
+			Load();
+		});
+	</script>
+
+	<script src="../../src/strategy/strategy/strategy.js"></script>
+
+	<script src="../js/nav.js"></script>
+</head>
+
+<body>
+	<!-- NAV BAR -->
+    <ul id="mainnav"></ul>
+	<br>
+	<div style="padding-left: 20px; height: 120px;">
+		<div style="height: 50px;">
+			<p id="connected" style="color:#00D600; display:none; font-size: 20px; margin: 0;">Connected</p>
+			<p id="xfer-rate" style="color:#ccc; font-family: Consolas, Monaco, monospace; font-size: 13px; margin: 2px 0 0 0;">
+				TX 0 B/s (0.0 msg/s)  |  RX 0 B/s (0.0 msg/s)
+			</p>
+		</div>
+		<!-- 延遲面板：固定在右下角，不影響原本版面 -->
+		<div id="latency-panel" style="position:fixed; right:12px; bottom:12px; z-index:1000; background:rgba(20,20,20,0.88); border:1px solid #444; border-radius:6px; padding:8px 12px; color:#ddd; font-family:Consolas, Monaco, monospace; font-size:12px; min-width:330px;">
+			<div style="color:#888; font-size:12px; margin-bottom:4px; cursor:pointer;" onclick="var b=document.getElementById('latency-body'); b.style.display = (b.style.display==='none') ? 'block' : 'none';">
+				LATENCY 延遲（每秒更新，點此展開 / 收合）
+			</div>
+			<div id="latency-body" style="display: none;">連線中...</div>
+		</div>
+		<div class="strategy-box" style="margin-top: 10px;">
+			<span class="strategy-label">Strategy</span>
+			<span id="current-strategy-name">---</span>
+		</div>
+	</div>
+	<form>
+		<div id="head" align="center">
+			<h1 align="center" id="header" style="color: white;">Walking Interface</h1>
+			<table>
+				<tr>
+					<td>
+						<select style="height:25px; margin-right: 5px;" id="addressSelect">
+							<option value="localhost">localhost</option>
+						</select>
+					</td>
+					<td>
+						<button type="button" style="width:110px ;height:25px;" id="changeAddressButton" onclick="enterAddress()">Enter Address</button>
+					</td>
+					<!-- <td>
+						<select style="height:25px; margin-right: 5px;" id="strategy_location" >
+							<option value="ar">ar</option>
+							<option value="bb">bb</option>
+							<option value="mar">mar </option>
+							<option value="obs">obs </option>
+							<option value="wl">wl</option>
+							<option value="sr">sr</option>
+							<option value="sp">sp</option>
+						</select>
+					</td> -->
+					<!-- <td>
+						<button type="button" style="width:110px ;height:25px;" id="changelocationButton" onclick="strategylocation()">location_load</button> -->
+					<!-- </td> -->
+				</tr>
+			</table>
+		</div>
+		<div id="control" align="center" >
+			<section id="SensorValue" align="center" style="margin-left:calc(50% - 430px); float: left; min-width: 205px; max-width: 210px; width: 20%;">
+				<b><h align="center"style="font-size: 23px">Sensor_Value</h></b>
+
+				<!-- Xsens MTi：資料來自 xsens_bridge（/xsens_imu/data），含小數、角速度、
+				     free acceleration 與 alive/rate_hz watchdog。
+				     下方 IMU reset 發 /sensorset —— 與策略裡 api.sendSensorReset(True) 同一條，
+				     xsens_bridge 收到後把目前姿態設為零點，/package/sensorpackage 也跟著歸零 -->
+				<table style="width: 184px; text-align: left;">
+					<tr>
+						<td style="color:#888;font-size: 18px" colspan="4">Xsens:</td>
+					</tr>
+					<tr>
+						<td style="width: 52px">Roll:</td>
+						<td colspan="3"><input type="text" name="XsensRoll" id="XsensRoll" value="0" style="width: 70px" title="度，已歸零"></td>
+					</tr>
+					<tr>
+						<td>Pitch:</td>
+						<td colspan="3"><input type="text" name="XsensPitch" id="XsensPitch" value="0" style="width: 70px" title="度，已歸零"></td>
+					</tr>
+					<tr>
+						<td>Yaw:</td>
+						<td colspan="3"><input type="text" name="XsensYaw" id="XsensYaw" value="0" style="width: 70px" title="度，已歸零"></td>
+					</tr>
+					<tr>
+						<td style="font-size: 13px">Gyro:</td>
+						<td><input type="text" id="XsensGyroX" value="0" style="width: 42px" title="deg/s X"></td>
+						<td><input type="text" id="XsensGyroY" value="0" style="width: 42px" title="deg/s Y"></td>
+						<td><input type="text" id="XsensGyroZ" value="0" style="width: 42px" title="deg/s Z"></td>
+					</tr>
+					<tr>
+						<td style="font-size: 13px">Accel:</td>
+						<td><input type="text" id="XsensAccX" value="0" style="width: 42px" title="free acceleration m/s^2 X（已扣除重力）"></td>
+						<td><input type="text" id="XsensAccY" value="0" style="width: 42px" title="free acceleration m/s^2 Y（已扣除重力）"></td>
+						<td><input type="text" id="XsensAccZ" value="0" style="width: 42px" title="free acceleration m/s^2 Z（已扣除重力）"></td>
+					</tr>
+					<tr>
+						<td style="font-size: 13px">State:</td>
+						<td colspan="3"><input type="text" id="XsensStatus" value="--" style="width: 134px" title="實測頻率 / watchdog / 是否已歸零" readonly></td>
+					</tr>
+				</table>
+				<button type="button" style="width: 100px;height: 40px; margin-left: 20px; margin-top: 5px;display: inline-block;" onclick="SendSensorSet()">IMU reset</button>
+
+				<!-- ZED 內建 IMU：獨立區塊，資料來自 zed_imu_node（僅 camera_source:=zed 時啟動）。
+				     Arduino IMU 只送 yaw/pitch/roll，沒有角速度與線加速度，故兩區欄位不對稱。 -->
+				<table style="width: 184px; text-align: left; margin-top: 12px;">
+					<tr>
+						<td style="color:#888;font-size: 18px" colspan="4">ZED:</td>
+					</tr>
+					<tr>
+						<td style="width: 52px">Roll:</td>
+						<td colspan="3"><input type="text" name="ZedRoll" id="ZedRoll" value="0" style="width: 70px"></td>
+					</tr>
+					<tr>
+						<td>Pitch:</td>
+						<td colspan="3"><input type="text" name="ZedPitch" id="ZedPitch" value="0" style="width: 70px"></td>
+					</tr>
+					<tr>
+						<td>Yaw:</td>
+						<td colspan="3"><input type="text" name="ZedYaw" id="ZedYaw" value="0" style="width: 70px"></td>
+					</tr>
+					<tr>
+						<td style="font-size: 13px">Gyro:</td>
+						<td><input type="text" id="ZedGyroX" value="0" style="width: 42px" title="deg/s X"></td>
+						<td><input type="text" id="ZedGyroY" value="0" style="width: 42px" title="deg/s Y"></td>
+						<td><input type="text" id="ZedGyroZ" value="0" style="width: 42px" title="deg/s Z"></td>
+					</tr>
+					<tr>
+						<td style="font-size: 13px">Accel:</td>
+						<td><input type="text" id="ZedAccX" value="0" style="width: 42px" title="m/s^2 X"></td>
+						<td><input type="text" id="ZedAccY" value="0" style="width: 42px" title="m/s^2 Y"></td>
+						<td><input type="text" id="ZedAccZ" value="0" style="width: 42px" title="m/s^2 Z"></td>
+					</tr>
+				</table>
+				<button type="button" style="width: 100px;height: 40px; margin-left: 20px; margin-top: 5px;display: inline-block;" onclick="SendZedSensorSet()">ZED reset</button>
+
+				<!-- ZED 視覺里程計：驗證用。這是相機的位移，相機在頭部雲台上，
+				     只轉頭不走路數值也會變，且走路晃動會影響精度。勿讓策略依賴。 -->
+				<table style="width: 184px; text-align: left; margin-top: 12px;">
+					<tr>
+						<td style="color:#888;font-size: 18px" colspan="4">Odom:</td>
+					</tr>
+					<tr>
+						<td style="width: 52px">X:</td>
+						<td colspan="3"><input type="text" id="OdomX" value="0" style="width: 70px" title="公分"></td>
+					</tr>
+					<tr>
+						<td>Y:</td>
+						<td colspan="3"><input type="text" id="OdomY" value="0" style="width: 70px" title="公分"></td>
+					</tr>
+					<tr>
+						<td>Z:</td>
+						<td colspan="3"><input type="text" id="OdomZ" value="0" style="width: 70px" title="公分"></td>
+					</tr>
+					<tr>
+						<td>Yaw:</td>
+						<td colspan="3"><input type="text" id="OdomYaw" value="0" style="width: 70px" title="度"></td>
+					</tr>
+				</table>
+				<button type="button" style="width: 100px;height: 40px; margin-left: 20px; margin-top: 5px;display: inline-block;" onclick="SendOdomReset()">Odom reset</button>
+
+			</section>
+			<section id="walkinggaitcontrol" style="float: left; margin-left: 0%; min-width: 320px; max-width: 400px; width: 35%;">
+				<form action="">
+    				<input type="radio" name="gender" value="Continuous" onclick="ContinuousFun()"checked="checked"> Continuous<p></p>
+    				<div id="extra-options" style="display: none;">
+						<input type="radio" name="gender" value="SR_up" onclick="LC_upFun()"> SR_up
+						<input type="radio" name="gender" value="SR_down" onclick="LC_downFun()"> SR_down
+						<br>
+						<input style="margin-top: 5%;" type="radio" name="gender" value="SR_Continuous" onclick="LC_continuousFun()"> SR_Continuous
+					</div>
+					<p></p>
+				</form>
+				<form>
+					<table>
+						<tr>
+							<td>X</td>
+							<td><input type="text" name="Xvalue" id="Xvalue" value="0" onchange="changeXvalue(this.value)"></td>
+						</tr>
+						<tr>
+							<td>Y</td>
+							<td><input type="text" name="Yvalue" id="Yvalue" value="0" onchange="changeYvalue(this.value)"></td>
+						</tr>
+						<tr>
+							<td>Z</td>
+							<td><input type="text" name="Zvalue" id="Zvalue" value="0"></td>
+						</tr>
+						<tr>
+							<td>Theta</td>
+							<td><input type="text" name="Thetavalue" id="Thetavalue" value="0" onchange="changethetavalue(this.value)"></td>
+						</tr>
+					</table>
+					<br />
+					<button type="button" style="width: 132px;height: 40px; margin: 2px; display: inline-block;" onclick="Load()">Load</button>
+					<input type="button" id="Generate_Button" style="width: 132px;height: 40px; margin: 2px; display: inline-block;" onclick="Generate()" value="Generate"></input>
+					<br />
+					<button type="button" style="width: 85px;height: 40px; margin: 2px; display: inline-block;" onclick="LeftTurnFun()">Left Turn</button>
+					<button type="button" style="width: 85px;height: 40px; margin: 2px; display: inline-block;" onclick="ForwardFun()">Forward</button>
+					<button type="button" style="width: 85px;height: 40px; margin: 2px; display: inline-block;" onclick="RightTurnFun()">Right Turn</button>
+					<br>
+					<button type="button" style="width: 85px;height: 40px; margin: 2px; display: inline-block;" onclick="LeftFun()">Left Move</button>
+					<button type="button" style="width: 85px;height: 40px; margin: 2px; display: inline-block;" onclick="RightFun()">Right Move</button>
+					<br>
+					<button type="button" style="width: 85px;height: 40px; margin: 2px; display: inline-block;" onclick="BackwardFun()">Backward</button>
+					<br>
+					<!-- <form>
+						<select id="IMU_Control" style="width: 80px;height: 25px;float: right;margin-top: 40px;">
+							<option value="0">No_IMU</option>
+							<option value="1">Y_IMU</option>
+							<option value="2">X_IMU</option>
+							<option value="3">ALL_IMU</option>
+						</select>
+					</form> -->
+				</form>
+			</section>
+			<section id="continuousstep" style="float: left; margin-left: 0%;  min-width: 300px; max-width: 350px; width: 33%;">
+				<b style="font-size: 25px;">Continuous Step</b>
+				<!-- &nbsp;&nbsp; <input type="checkbox" name="Continuousback" id="Continuousback" onclick="changeContinuousback()">Back -->
+				<br /><br />
+				<table>
+					<tr>
+						<td>com_y_swing</td>
+						<td><input type="text" name="com_y_swing" id="com_y_swing" value="0" style="width: 140px" onchange="changecom_y_swing_value(this.value)"></td>
+					</tr>
+					<!-- <tr>
+						<td title="相對調好的 stand：+ 往外開，- 往內縮 (cm)">width_size (±)</td>
+						<td><input type="text" name="width_size" id="WidthSize" value="0" style="width: 140px" onchange="changeWidthSize_value(this.value)"></td>
+					</tr> -->
+					<tr>
+						<td>period_t</td>
+						<td><input type="text" name="period_t" id="period_t" value="0" style="width: 140px" onchange="changeperiod_t_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>T_DSP</td>
+						<td><input type="text" name="T_DSP" id="T_DSP" value="0" style="width: 140px" onchange="changeT_DSP_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>lift_height</td>
+						<td><input type="text" name="lift_height" id="lift_height" value="0" style="width: 140px" onchange="changelift_height_value(this.value)"></td>
+					</tr>
+					<!-- <tr>
+						<td title="相對調好的 stand：+ 站高，- 蹲低 (cm)">STAND_HEIGHT (±)</td>
+						<td><input type="text" name="stand_height" id="stand_height" value="0" style="width: 140px" onchange="change_stand_height_value(this.value)"></td>
+					</tr> -->
+					<!-- <tr>
+						<td>COM_HEIGHT</td>
+						<td><input type="text" name="com_height" id="com_height" value="0" style="width: 140px" onchange="change_com_height_value(this.value)"></td>
+					</tr> -->
+					<!-- hip_roll / ankle_roll 隱藏（2026-11-27）
+					<tr>
+						<td>hip_roll</td>
+						<td><input type="text" name="hip_roll" id="hip_roll" value="0" style="width: 140px" onchange="change_hip_roll_value(this.value)"></td>
+					</tr><tr>
+						<td>ankle_roll</td>
+						<td><input type="text" name="ankle_roll" id="ankle_roll" value="0" style="width: 140px" onchange="change_ankle_roll_value(this.value)"></td>
+					</tr> -->
+				</table>
+				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" id="sss" onclick="Save()">Save</button>
+				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" id="sss" onclick="SendGaitParam()">Send Gait</button>
+				<table>
+					<tr>
+						<td title="相對調好的 stand：+ 往外開，- 往內縮 (cm)">width_size (±)</td>
+						<td><input type="text" name="width_size" id="WidthSize" value="0" style="width: 140px" onchange="changeWidthSize_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td title="相對調好的 stand：+ 站高，- 蹲低 (cm)">STAND_HEIGHT (±)</td>
+						<td><input type="text" name="stand_height" id="stand_height" value="0" style="width: 140px" onchange="change_stand_height_value(this.value)"></td>
+					</tr>
+				</table>
+				<button type="button" style="width: 100px;height: 40px; margin-top: 9px;" onclick="SendPostureParam()">Send Posture</button>
+			</section>
+			<section id="lcupstep" style="float: left; margin-left: 0%; display: none; min-width: 300px; max-width: 350px; width: 33%;">
+				<b style="font-size: 25px;">LCup Step</b>
+				<br /><br />
+				<table>
+					<tr>
+						<td>com_y_swing</td>
+						<td><input type="text" name="com_y_swing" id="lucom_y_swing" value="0" style="width: 140px" onchange="changecom_y_swing_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td title="相對調好的 stand：+ 往外開，- 往內縮 (cm)">width_size (±)</td>
+						<td><input type="text" name="width_size" id="luwidth_size" value="0" style="width: 140px" onchange="changeWidthSize_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>period_t</td>
+						<td><input type="text" name="period_t" id="luperiod_t" value="0" style="width: 140px" onchange="changeperiod_t_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>T_DSP</td>
+						<td><input type="text" name="osc_lockrange" id="luosc_lockrange" value="0" style="width: 140px" onchange="changeosc_lockrange_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>Clearance</td>
+						<td><input type="text" name="Clearance" id="luClearance" value="0" style="width: 140px" onchange="changeClearance(this.value)"></td>
+					</tr>
+					<tr>
+						<td>Board_High</td>
+						<td><input type="text" name="base_lift_z" id="lubase_lift_z" value="0" style="width: 140px" onchange="changebase_lift_z_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td title="相對調好的 stand：+ 站高，- 蹲低 (cm)">STAND_HEIGHT (±)</td>
+						<td><input type="text" name="now_stand_height" id="lunow_stand_height" value="0" style="width: 140px" onchange="changenow_stand_height_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>COM_HEIGHT</td>
+						<td><input type="text" name="now_com_height" id="lunow_com_height" value="0" style="width: 140px" onchange="changenow_com_height_value(this.value)"></td>
+					</tr>
+				</table>
+				<br />
+				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" onclick="Save()">Save</button>
+				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" onclick="SendGaitParam()">Send Gait</button>
+				<button type="button" style="width: 100px;height: 40px; margin-top: 9px;" onclick="SendPostureParam()">Send Posture</button>
+			</section>
+
+			<section id="lcdownstep" style="float: left; margin-left: 0%; display: none; min-width: 300px; max-width: 350px; width: 33%;">
+				<b style="font-size: 25px;">LCdown Step</b>
+				<br /><br />
+				<table>
+					<tr>
+						<td>com_y_swing</td>
+						<td><input type="text" name="com_y_swing" id="ldcom_y_swing" value="0" style="width: 140px" onchange="changecom_y_swing_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td title="相對調好的 stand：+ 往外開，- 往內縮 (cm)">width_size (±)</td>
+						<td><input type="text" name="width_size" id="ldwidth_size" value="0" style="width: 140px" onchange="changeWidthSize_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>period_t</td>
+						<td><input type="text" name="period_t" id="ldperiod_t" value="0" style="width: 140px" onchange="changeperiod_t_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>T_DSP</td>
+						<td><input type="text" name="osc_lockrange" id="ldosc_lockrange" value="0" style="width: 140px" onchange="changeosc_lockrange_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>Clearance</td>
+						<td><input type="text" name="Clearance" id="ldClearance" value="0" style="width: 140px" onchange="changeClearance(this.value)"></td>
+					</tr>	
+					<tr>
+						<td>Board_High</td>
+						<td><input type="text" name="base_lift_z" id="ldbase_lift_z" value="0" style="width: 140px" onchange="changebase_lift_z_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td title="相對調好的 stand：+ 站高，- 蹲低 (cm)">STAND_HEIGHT (±)</td>
+						<td><input type="text" name="now_stand_height" id="ldnow_stand_height" value="0" style="width: 140px" onchange="changenow_stand_height_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>COM_HEIGHT</td>
+						<td><input type="text" name="now_com_height" id="ldnow_com_height" value="0" style="width: 140px" onchange="changenow_com_height_value(this.value)"></td>
+					</tr>
+				</table>
+				<br />
+				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" onclick="Save()">Save</button>
+				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" onclick="SendGaitParam()">Send Gait</button>
+				<button type="button" style="width: 100px;height: 40px; margin-top: 9px;" onclick="SendPostureParam()">Send Posture</button>
+			</section>
+			<section id="lccontinuousstep" style="float: left; margin-left: 0%; display: none; min-width: 300px; max-width: 350px; width: 33%;">
+				<b style="font-size: 25px;">SR_Continuous Step</b>
+				<br /><br />
+				<table>
+					<tr>
+						<td>com_y_swing</td>
+						<td><input type="text" name="lcccom_y_swing" id="lcccom_y_swing" value="0" style="width: 140px" onchange="changecom_y_swing_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td title="相對調好的 stand：+ 往外開，- 往內縮 (cm)">width_size (±)</td>
+						<td><input type="text" name="lccwidth_size" id="lccwidth_size" value="0" style="width: 140px" onchange="changeWidthSize_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>period_t</td>
+						<td><input type="text" name="lccperiod_t" id="lccperiod_t" value="0" style="width: 140px" onchange="changeperiod_t_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>T_DSP</td>
+						<td><input type="text" name="lccosc_lockrange" id="lccosc_lockrange" value="0" style="width: 140px" onchange="changeosc_lockrange_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>Clearance</td>
+						<td><input type="text" name="lccClearance" id="lccClearance" value="0" style="width: 140px" onchange="changeClearance(this.value)"></td>
+					</tr>
+					<tr>
+						<td>Board_High</td>
+						<td><input type="text" name="lccbase_lift_z" id="lccbase_lift_z" value="0" style="width: 140px" onchange="changebase_lift_z_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td title="相對調好的 stand：+ 站高，- 蹲低 (cm)">STAND_HEIGHT (±)</td>
+						<td><input type="text" name="lccnow_stand_height" id="lccnow_stand_height" value="0" style="width: 140px" onchange="changenow_stand_height_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>COM_HEIGHT</td>
+						<td><input type="text" name="lccnow_com_height" id="lccnow_com_height" value="0" style="width: 140px" onchange="changenow_com_height_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td>imu_kp</td>
+						<td><input type="text" name="lccimukp" id="lccimukp" value="0" style="width: 140px"></td>
+					</tr>
+					<tr>
+						<td>imu_kd</td>
+						<td><input type="text" name="lccimukd" id="lccimukd" value="0" style="width: 140px"></td>
+					</tr>
+					<tr>
+						<td>target_pitch</td>
+						<td><input type="text" name="lcctarget_pitch" id="lcctarget_pitch" value="0" style="width: 140px"></td>
+					</tr>
+					<tr>
+						<td>target_roll</td>
+						<td><input type="text" name="lcctarget_roll" id="lcctarget_roll" value="0" style="width: 140px"></td>
+					</tr>
+					<tr>
+						<td>yaw_kp</td>
+						<td><input type="text" name="lccyaw_kp" id="lccyaw_kp" value="0" style="width: 140px"></td>
+					</tr>
+					<tr>
+						<td>max_correction</td>
+						<td><input type="text" name="lccmax_correction" id="lccmax_correction" value="0" style="width: 140px"></td>
+					</tr>
+				</table>
+				<br />
+				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" onclick="Save()">Save</button>
+				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" onclick="SendGaitParam()">Send Gait</button>
+				<button type="button" style="width: 100px;height: 40px; margin-top: 9px;" onclick="SendPostureParam()">Send Posture</button>
+			</section>
+		</div>
+	</form>
+</body>
+</html>

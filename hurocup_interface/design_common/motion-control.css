@@ -1,0 +1,522 @@
+/* =============================================================================
+   design_common/motion-control.css — MotionControl 頁面專屬外觀（只用變數）
+   需要蓋過 base.css 全域 button:hover:not(:disabled) 的地方，用 id 開頭提高權重。
+   ========================================================================== */
+
+/* ---------- 頁首 ----------
+   導覽列 56px + 頁首 126px = 原本的 82 + 100，
+   讓下方絕對定位的 CheckSumBox 位置不變。 */
+#page-header {
+    height: 126px;
+    width: 1010px;
+    padding: 0 30px 18px;
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+}
+#page-header .eyebrow {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+#page-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    font-family: var(--font-display, var(--font-ui));
+    font-size: 40px;
+    line-height: 1.05;
+    font-weight: 600;
+    letter-spacing: var(--title-tracking, -0.5px);
+    color: var(--text);
+}
+.title-mark { display: none; }   /* 主題自己決定要不要顯示 */
+
+.strategy-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-chip);
+    padding: 5px 12px;
+    margin-bottom: 4px;
+}
+.strategy-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+}
+#current-strategy-name {
+    font-family: var(--font-code);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+/* JS 連線後把 display 設成 inline */
+#connected {
+    margin: 0 0 4px;
+    padding: 5px 12px 5px 10px;
+    border-radius: var(--r-chip);
+    background: var(--on-soft);
+    color: var(--on);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+#connected::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    border-radius: 50%;
+    background: var(--on);
+    vertical-align: 0;
+}
+
+/* ---------- 狀態訊息列 ---------- */
+#label, #stand_label {
+    font-family: var(--font-code);
+    font-size: 12px;
+    color: var(--text-muted);
+    min-height: 18px;
+}
+
+/* ---------- 表格切換 ---------- */
+/* 表格模式切換：分段按鈕（radio 包在 label.seg-item 裡，原本的 onclick 不變） */
+#list-switch.seg {
+    display: inline-flex;
+    position: relative;
+    gap: 2px;
+    padding: 2px;
+    margin-top: 5px !important;   /* 比原本 radio 列高約 5px，往上收回去，下方浮動排列才不會被擠開 */
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    border-radius: var(--r-chip);
+    background: color-mix(in srgb, var(--surface-2) 85%, transparent);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+}
+#list-switch .seg-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 12px;
+    border-radius: var(--r-chip);
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+#list-switch .seg-item input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+#list-switch .seg-item { z-index: 1; }
+#list-switch .seg-item:hover { color: var(--text); }
+#list-switch .seg-item.on { color: var(--primary-fg); font-weight: 600; }
+/* 選取底色：motion.js 產生的 .seg-glider 滑到被選的那顆下面 */
+#list-switch .seg-glider {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 0;
+    width: 0;
+    opacity: 0;
+    border-radius: var(--r-chip);
+    background: var(--primary-bg);
+    box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+}
+#list-switch .seg-item:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+    #list-switch .seg-item { transition: color 220ms ease; }
+    #list-switch .seg-glider { transition: transform 380ms var(--m-ease-spring, ease-out), width 380ms var(--m-ease-spring, ease-out), opacity 150ms ease; }
+    #list-switch .seg-glider.no-anim { transition: none; }
+}
+
+/* ---------- History ---------- */
+#history-panel {
+    width: 160px;
+    height: 110px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+    padding: 8px 10px;
+    font-family: var(--font-code);
+    font-size: 11px;
+}
+#history-panel .hp-title {
+    font-family: var(--font-ui);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    text-align: center;
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+}
+#history-list { max-height: 76px; overflow-y: auto; }
+#history-list .hp-item        { color: var(--text-muted); padding: 1px 4px; }
+#history-list .hp-item-undo   { color: var(--text); padding: 1px 4px; }
+#history-list .hp-now         { color: var(--accent); font-family: var(--font-ui); font-weight: 700;
+                                text-align: center; background: var(--accent-soft); border-radius: var(--r-chip);
+                                margin: 3px 0; padding: 0; font-size: 10px; letter-spacing: 0.6px; }
+#history-list .hp-item-redo   { color: var(--warn); padding: 1px 4px; }
+#history-list .hp-item-future { color: var(--text-faint); padding: 1px 4px; }
+#history-list .hp-empty       { color: var(--text-faint); text-align: center; padding: 4px; }
+
+/* 寬度寫死 100px，放不下 */
+#clearHistoryButton { width: 112px !important; }
+
+/* ---------- 左欄 Add / Delete / Reverse / Copy ----------
+   CheckSumBox 是絕對定位，這一欄要維持原本的緊湊行高才不會被它蓋住 */
+#leftbox input {
+    font-size: 12px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    margin-bottom: 2px;
+}
+
+/* ---------- CheckSum 清單 ----------
+   原本是絕對定位（top:450px + margin-top:135px），這一版左欄按鈕比較高，
+   會把 CheckSum 按鈕和 ID 欄位蓋住；改成跟在 ID 欄位下面排列 */
+#CheckSumBox {
+    position: static;
+    margin-top: 8px !important;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+    padding: 4px 8px;
+}
+.checksumsmallbox {
+    border-bottom: 1px solid var(--hairline);
+    font-family: var(--font-code);
+    font-size: 12px;
+    line-height: 22px;
+    color: var(--text-body);
+}
+
+/* ---------- 全身扭力按鈕 ----------
+   只有 30 顆全開時 Interface.js 才會加 .active */
+#TorqueButton {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 46px;
+    margin-bottom: 10px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--surface-2);
+    box-shadow: inset 0 0 0 1px var(--hairline-strong);
+    border-radius: var(--r-btn);
+}
+#TorqueButton::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--off);
+}
+#TorqueButton:hover:not(:disabled) { background: var(--surface-3); }
+#TorqueButton.active,
+#TorqueButton.active:hover:not(:disabled) {
+    background: var(--on);
+    box-shadow: none;
+    color: #04150c;
+}
+#TorqueButton.active::before { background: #04150c; }
+
+/* ---------- 機器人圖與 30 顆馬達點 ---------- */
+.robot-overlay-container {
+    position: relative;
+    display: inline-block;
+}
+.robot-photo {
+    display: block;
+    width: 300px;
+    height: 470px;
+    border-radius: var(--r-card);
+    background: #fff;
+}
+.pos-motor-btn {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    background: var(--surface);
+    border: 1.5px solid var(--off);
+    border-radius: 50%;
+    color: var(--off);
+    font-family: var(--font-code);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    z-index: 10;
+    user-select: none;
+}
+.pos-motor-btn.torque-on {
+    background: var(--on);
+    border-color: var(--on);
+    color: #04150c;
+}
+.pos-motor-btn:hover { border-color: var(--accent); }
+
+/* ---------- X / H42 / H54 換算卡 ---------- */
+#robotpic.card {
+    margin-top: 16px;
+    padding: 12px;
+    font-size: 14px;
+    color: var(--text-body);
+}
+#robotpic .conv-table { border-collapse: collapse; width: 100%; }   /* 撐滿卡片，左右留白跟卡片內距一樣 */
+#robotpic .conv-table th {
+    padding: 0 0 6px 4px;   /* 跟 td 一樣只有左內距，標題才會對準下面的輸入框 */
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    color: var(--text-muted, var(--text-body));
+    text-align: center;
+}
+#robotpic .conv-table td { padding: 3px 0 3px 4px; white-space: nowrap; }
+#robotpic .conv-table td:first-child { padding-left: 0; font-size: 13px; }
+#robotpic .conv-table th:first-child { padding-left: 0; }
+#robotpic .conv-table th + th { width: 27%; }   /* 三欄輸入框一樣寬 */
+#robotpic .conv-table input { width: 100%; min-width: 0; text-align: center; box-sizing: border-box; }
+
+/* Head 2048：寬 80px 但字比內距後的空間寬，文字會往右溢出看起來沒置中 → 拿掉左右內距 */
+#headCenterButton { padding-left: 0 !important; padding-right: 0 !important; text-align: center; }
+
+/* ---------- 右側：部位按鈕 ---------- */
+#motor_area .button_choose {
+    padding: 6px 0;
+    font-size: 12px;
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+}
+/* 部位全部洩力（調整中）＝選取狀態。style.css 的粉紅色是 !important，這裡用較高權重蓋過 */
+#motor_area .button_choose.button_active {
+    background: var(--accent) !important;
+    color: var(--accent-fg, #fff) !important;
+    border: none;
+    box-shadow: none;
+    font-weight: 600;
+}
+
+/* 單顆控制列 */
+#single-ctrl {
+    margin: 10px 0;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+}
+#single-ctrl .caption { color: var(--text); }
+#single_motor_id { width: 48px; text-align: center; font-family: var(--font-code); font-weight: 700; }
+
+.btn-single-torque { width: 92px; font-weight: 600; }
+#btn_single_on  { color: var(--on);  background: var(--on-soft);  box-shadow: none; }
+#btn_single_off { color: var(--off); background: var(--off-soft); box-shadow: none; }
+#btn_single_on.active,  #btn_single_on.active:hover:not(:disabled)  { background: var(--on);  color: #04150c; }
+#btn_single_off.active, #btn_single_off.active:hover:not(:disabled) { background: var(--off); color: #1a0306; }
+
+/* 30 顆馬達位置表 */
+#motor-groups { padding: 14px 6px; }
+.motor-row {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    width: 450px;
+}
+.motor-row + .motor-row { margin-top: 16px; }
+.motor-group .header {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: var(--text);
+    text-align: center;
+    padding-bottom: 4px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid var(--hairline);
+}
+.motor-group table { border-collapse: collapse; }
+.motor-group th { font-size: 10px; font-weight: 500; color: var(--text-muted); padding: 2px 4px; }
+.motor-group td {
+    padding: 1px 4px;
+    font-family: var(--font-code);
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: right;
+}
+.motor-group input[type=text] {
+    width: 64px;
+    padding: 2px 8px;
+    font-family: var(--font-code);
+    font-size: 12px;
+    text-align: right;
+}
+
+#copy-actions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    margin: 16px 0 4px;
+}
+#copy-actions input { width: 160px; padding: 8px 6px; }
+
+#copy_selected_panel {
+    width: 100%;
+    margin: 8px 0 4px;
+    padding: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+}
+#copy_selected_panel .row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+#copy_target_id { width: 50px; text-align: center; font-family: var(--font-code); font-weight: 700; }
+.copy-group-label {
+    display: inline-block;
+    margin-bottom: 2px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: var(--accent);
+    cursor: pointer;
+}
+#copy_selected_panel label {
+    font-family: var(--font-code);
+    font-size: 12px;
+    color: var(--text-body);
+    margin-right: 4px;
+}
+
+/* ---------- 浮動計算機 ---------- */
+#calc-float {
+    position: fixed;
+    top: 120px;
+    right: 20px;
+    width: 252px;
+    z-index: 9999;
+    background: var(--surface);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--r-card);
+    box-shadow: rgba(0, 0, 0, 0.6) 0 24px 48px -12px;
+}
+#calc-drag {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--hairline);
+    cursor: move;
+    user-select: none;
+}
+#calc-close {
+    width: 20px;
+    height: 20px;
+    line-height: 20px;
+    text-align: center;
+    border-radius: 50%;
+    background: var(--surface-3);
+    color: var(--text-muted);
+    font-size: 11px;
+    cursor: pointer;
+}
+#calc-float .calc-body { padding: 10px; }
+#calc-float .calc-row { display: flex; gap: 6px; margin-bottom: 6px; }
+#calc-display {
+    width: 100%;
+    margin-bottom: 8px;
+    padding: 6px 10px;
+    background: var(--bg);
+    border: 1px solid var(--hairline);
+    color: var(--text);
+    font-family: var(--font-code);
+    font-size: 22px;
+    text-align: right;
+}
+#calc-float .cb {
+    flex: 1;
+    height: 34px;
+    padding: 0;
+    font-family: var(--font-code);
+    font-size: 15px;
+    background: var(--surface-2);
+    color: var(--text);
+}
+#calc-float .cb.wide { flex: 2; }
+#calc-float .cb:hover   { background: var(--surface-3); }
+#calc-float .cb-op      { color: var(--accent); }
+#calc-float .cb-clr     { color: var(--off); }
+#calc-float .cb-eq,
+#calc-float .cb-eq:hover { background: var(--primary-bg); color: var(--primary-fg); }
+#calc-float .cb-cnv {
+    flex: 1;
+    height: 28px;
+    padding: 0;
+    font-size: 11px;
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+#calc-float .cb-cnv:hover { background: var(--accent); color: var(--accent-fg, #fff); }
+
+/* ---------- 動作表格外框：小圓角、細格線、細捲軸 ----------
+   格子的邊框維持 1px（只改顏色），欄寬跟原本一樣，表頭與資料不會錯位 */
+.box {
+    border-radius: 14px;
+    border-color: var(--hairline);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 30px -18px rgba(0, 0, 0, 0.6);
+    scrollbar-width: thin;
+    scrollbar-color: var(--hairline-strong) transparent;
+}
+.box::-webkit-scrollbar { height: 8px; width: 8px; }
+.box::-webkit-scrollbar-track { background: transparent; }
+.box::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+.box::-webkit-scrollbar-thumb:hover { background-color: var(--text-faint); }
+.box::-webkit-scrollbar-corner { background: transparent; }
+
+/* 表頭：一整條底色，只留欄與欄之間的細線 */
+#headercolumn,
+#headercolumn2 {
+    background: var(--surface-2);
+    border-color: transparent var(--hairline) var(--hairline-strong) transparent;
+    letter-spacing: 0.04em;
+}
+#headercolumn2 { color: var(--text); }
+
+/* 資料格：透明底 + 細格線，看起來是一張表而不是一格格小方塊 */
+.box input.textbox {
+    background: transparent;
+    border-color: transparent var(--hairline) var(--hairline) transparent;
+}
+.box .inthesmallbox2 .textbox {
+    background: var(--surface-2) !important;
+    border-color: transparent var(--hairline-strong) var(--hairline) transparent !important;
+}
+.box .inthesmallbox4:hover input.textbox { background: var(--accent-soft); }
+.box input.textbox:focus { border-color: var(--accent); }

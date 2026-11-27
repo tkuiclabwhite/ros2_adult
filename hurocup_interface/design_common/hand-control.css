@@ -1,0 +1,494 @@
+/* =============================================================================
+   design_common/hand-control.css — HandControlInterface 頁面外觀（只用變數，各主題共用）
+   -----------------------------------------------------------------------------
+   排法跟原頁一樣（左手 / 右手並排，下面 Preset / Sync / Grip 三塊），只換外觀。
+   載入順序要在頁面內嵌的 <style> 之後：內嵌寫死的顏色、邊框、寬度在這裡蓋掉。
+   搭配 hand-control-ux.js（滑桿已填的部分上色）。
+   ========================================================================== */
+
+/* 內嵌把 body 寫死 1520px、灰色背景圖 */
+body {
+    width: auto !important;
+    min-width: 1460px;
+    margin: 0;
+    padding-bottom: 40px;
+}
+
+/* ---------- 頁首 ---------- */
+#page-header {
+    width: 1440px;
+    margin: 0 auto;
+    padding: 36px 0 18px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+}
+#page-header .eyebrow {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+#page-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    font-family: var(--font-display, var(--font-ui));
+    font-size: 40px;
+    line-height: 1.05;
+    font-weight: 600;
+    letter-spacing: var(--title-tracking, -0.5px);
+    color: var(--text);
+    white-space: nowrap;
+}
+.title-mark { display: none; }
+
+.strategy-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-chip);
+    box-shadow: none;
+    padding: 5px 12px;
+    margin-bottom: 4px;
+}
+.strategy-label {
+    display: inline;
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+}
+#current-strategy-name {
+    font-family: var(--font-code);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+}
+/* 內嵌：綠色 20px 大字；status.js 另外會顯示連線狀態標籤，這裡維持隱藏 */
+#connected { font-size: 12px; }
+
+/* ---------- 工具列：Robot | STOP ---------- */
+#head.hc-toolbar {
+    width: 1440px;
+    margin: 0 auto 14px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px 10px 16px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+}
+.tb-group { display: flex; align-items: center; gap: 8px; }
+.tb-cap {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+#addressSelect { width: 210px; }
+#head button { padding: 6px 14px; }
+
+/* 雙手同步（從下方 Sync / Stop 卡片移過來）：靠右，緊鄰 STOP */
+.hc-sync-group { margin-left: auto; padding-right: 12px; border-right: 1px solid var(--hairline); }
+/* STOP：內嵌是紅色方塊；改成工具列右邊的紅色膠囊，一樣醒目 */
+#head #stopButton {
+    width: 160px;
+    height: 38px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    background: var(--off);
+    color: #fff;
+    border: none;
+    border-radius: var(--r-btn);
+    box-shadow: 0 6px 18px -8px var(--off);
+}
+#head #stopButton:hover:not(:disabled) { background: color-mix(in srgb, var(--off) 85%, #000); }
+#head #stopButton:active:not(:disabled) { transform: scale(.97); }
+
+/* ---------- 外框：內嵌 #container 是 #333 底黑框，改成透明，裡面的區塊各自是卡片 ---------- */
+#container {
+    width: 1440px;
+    margin: 0 auto;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: var(--text);
+}
+#container section.card {
+    box-sizing: border-box;
+    padding: 14px 16px 16px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+    background: var(--surface);
+}
+/* 兩隻手並排；下面原本三塊（Preset / Sync / Grip），Sync 只有一個開關，移到工具列 → 剩兩塊各佔一半 */
+#container section.hand  { width: 713px; margin: 0 14px 14px 0; }
+#container section.hand + section.hand { margin-right: 0; }
+#container section.third { width: 713px; margin: 0 14px 0 0; min-height: 300px; }
+#container section.third + section.third { margin-right: 0; }
+
+.hc-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    text-align: left;
+}
+.hc-card-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    color: var(--text);
+}
+
+/* 線上 / 離線：內嵌是紅綠粗字，改成小膠囊 */
+.hc-card-head .state-on,
+.hc-card-head .state-off {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px 2px 8px;
+    border-radius: var(--r-chip);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+.hc-card-head .state-on  { background: var(--on-soft);  color: var(--on); }
+.hc-card-head .state-off { background: var(--off-soft); color: var(--off); }
+.hc-card-head .state-on::before,
+.hc-card-head .state-off::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* ---------- 表格 ---------- */
+table.control { margin: 0 auto; }
+table.control th {
+    padding: 6px 8px;
+    background: var(--surface-2);
+    border: none;
+    border-bottom: 1px solid var(--hairline-strong);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: var(--text-muted);
+}
+table.control th:first-child { border-radius: 10px 0 0 0; }
+table.control th:last-child  { border-radius: 0 10px 0 0; }
+table.control td { padding: 4px 6px; color: var(--text-body); }
+td.label { font-size: 13px; color: var(--text-body); }
+/* Temp / Fault 超標：原本的 renderInfo 用 .state-off 標紅 */
+table.control td .state-off { color: var(--off); }
+
+/* 夾持中已停住的軸（原本是黃色粗字） */
+td.label.frozen { color: var(--warn); font-weight: 700; }
+.hit { color: var(--off); font-weight: 700; }
+
+/* 數字欄位 */
+#container input.Txt,
+#container input.TxtS,
+#container input.TxtRO {
+    box-sizing: border-box;
+    padding: 3px 4px;
+    font-family: var(--font-code);
+    font-size: 12px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+#container input.Txt  { width: 52px; }
+#container input.TxtS { width: 44px; margin: 1px; }
+#container input.TxtRO { width: 54px; background: transparent; border-color: var(--hairline); color: var(--text-body); }
+#container input.Txt:disabled { opacity: .45; }
+#container .Button { height: auto; margin-left: 4px; padding: 5px 10px; }
+
+/* ---------- 滑桿（跟 ImageProcess 同一套，已填的部分由 hand-control-ux.js 設 --fill） ---------- */
+#container .Range { width: 250px; }
+#container input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 16px;
+    margin: 4px 2px;
+    background: transparent;
+    cursor: pointer;
+}
+#container input[type=range]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 6px;
+    background: linear-gradient(to right, var(--accent) 0 var(--fill, 0%), var(--surface-3) var(--fill, 0%) 100%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+#container input[type=range]::-moz-range-track {
+    height: 6px;
+    border-radius: 6px;
+    background: var(--surface-3);
+}
+#container input[type=range]::-moz-range-progress { height: 6px; border-radius: 6px; background: var(--accent); }
+#container input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -4px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+#container input[type=range]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+#container input[type=range]:focus { outline: none; }
+#container input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--accent-soft), 0 0 0 1px var(--accent); }
+/* 離線時原本的程式把滑桿 disabled */
+#container input[type=range]:disabled { opacity: 0.35; cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+    #container input[type=range]::-webkit-slider-thumb { transition: transform 150ms ease, box-shadow 150ms ease; }
+    #container input[type=range]:hover:not(:disabled)::-webkit-slider-thumb { transform: scale(1.15); }
+    #container input[type=range]:active:not(:disabled)::-webkit-slider-thumb { transform: scale(1.3); box-shadow: 0 0 0 6px var(--accent-soft), 0 2px 6px rgba(0, 0, 0, 0.5); }
+}
+
+/* ---------- 作用範圍：分段按鈕（跟 Motion / Walking 同一套） ---------- */
+.hc-scope.seg {
+    display: inline-flex;
+    position: relative;
+    gap: 2px;
+    padding: 2px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    border-radius: var(--r-chip);
+    background: color-mix(in srgb, var(--surface-2) 85%, transparent);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.hc-scope .seg-item {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 14px;
+    border-radius: var(--r-chip);
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+.hc-scope .seg-item input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.hc-scope .seg-item:hover { color: var(--text); }
+.hc-scope .seg-item.on { color: var(--primary-fg); font-weight: 600; }
+.hc-scope .seg-glider {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 0;
+    width: 0;
+    opacity: 0;
+    border-radius: var(--r-chip);
+    background: var(--primary-bg);
+    box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+}
+.hc-scope .seg-item:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+    .hc-scope .seg-item { transition: color 220ms ease; }
+    .hc-scope .seg-glider { transition: transform 380ms var(--m-ease-spring, ease-out), width 380ms var(--m-ease-spring, ease-out), opacity 150ms ease; }
+    .hc-scope .seg-glider.no-anim { transition: none; }
+}
+
+/* ---------- 預設動作：按鈕排成 4 欄（原本的 JS 用 inline 寫死 96×32） ---------- */
+#hc-presets {
+    width: auto !important;
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+}
+#hc-presets input[type=button] {
+    width: auto !important;
+    height: 34px !important;
+    margin: 0 !important;
+    font-size: 13px;
+}
+#hc-presets input[type=button]:hover:not(:disabled) { background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- 雙手同步：開關（跟 ImageProcess 同一套） ---------- */
+.ip-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-body);
+    cursor: pointer;
+    user-select: none;
+}
+.ip-switch input[type=checkbox] {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: 30px;
+    height: 18px;
+    margin: 0;
+    border-radius: 100px;
+    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--hairline-strong);
+    cursor: pointer;
+}
+.ip-switch input[type=checkbox]::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text-muted);
+}
+.ip-switch input[type=checkbox]:checked { background: var(--accent); box-shadow: none; }
+.ip-switch input[type=checkbox]:checked::after { transform: translateX(12px); background: #fff; }
+.ip-switch input[type=checkbox]:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+@media (prefers-reduced-motion: no-preference) {
+    .ip-switch input[type=checkbox] { transition: background-color 200ms ease; }
+    .ip-switch input[type=checkbox]::after { transition: transform 240ms var(--m-ease-spring, ease-out), background-color 200ms ease; }
+}
+
+/* ---------- 夾持 ---------- */
+/* 狀態框：原本的 renderGrip 用 inline 顏色（綠 / 黃 / 灰），依顏色換成主題色 */
+#hc-grip-status {
+    width: auto;
+    margin: 0 0 10px;
+    padding: 6px 10px;
+    font-family: var(--font-code);
+    font-size: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-input);
+}
+#hc-grip-status[style*="0, 214, 0"]   { color: var(--on) !important; border-color: color-mix(in srgb, var(--on) 40%, transparent); background: var(--on-soft); }
+#hc-grip-status[style*="255, 210, 77"] { color: var(--warn) !important; }
+#hc-grip-status[style*="204, 204, 204"] { color: var(--text-muted) !important; }
+#hc-grip-mode { width: 290px; }
+#hc-grip-hand { width: 100px; }
+#container section.third td.label { width: 86px; }
+.hc-unit { font-size: 12px; color: var(--text-muted); }
+#hc-mass { font-family: var(--font-code); font-size: 10.5px !important; white-space: nowrap; color: var(--text-body); }
+/* 壓力條（hand-control-ux.js）取代原本的文字；原本的 #hc-mass 藏起來 */
+#hc-mass.hc-replaced { display: none !important; }
+#hc-massbars { display: flex; flex-direction: column; gap: 5px; }
+.hc-mb-hint { font-size: 11px; color: var(--text-muted); }
+.hc-mb-row { display: flex; align-items: center; gap: 6px; }
+.hc-mb-row[hidden], .hc-mb-hint[hidden] { display: none; }
+.hc-mb-side { width: 12px; font-weight: 600; font-size: 12px; color: var(--text-muted); }
+.hc-mb-cell { display: inline-flex; align-items: center; gap: 4px; padding: 1px 4px; border-radius: 6px; border: 1.5px solid transparent; cursor: help; }
+.hc-mb-name { font-family: var(--font-code); font-size: 10.5px; color: var(--text-muted); }
+.hc-mb-val { font-family: var(--font-code); font-size: 10.5px; min-width: 26px; text-align: right; color: var(--text-body); }
+.hc-mb-bar { position: relative; display: block; width: 36px; height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.hc-mb-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 4px; background: var(--accent); }
+.hc-mb-bar .tick { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: var(--text-muted); }
+.hc-mb-cell.over .fill { background: var(--warn); }
+.hc-mb-cell.over .hc-mb-val { color: var(--warn); }
+.hc-mb-cell.hit { border-color: var(--warn); }
+@media (prefers-reduced-motion: no-preference) {
+    .hc-mb-bar .fill { transition: width 200ms linear, background-color 200ms; }
+}
+/* 門檻快捷鈕：跟 All 一樣的小按鈕 */
+#container input.hc-thpre {
+    width: auto; min-width: 0; padding: 0 9px; margin-left: 4px;
+    background: var(--surface-2) !important;
+    box-shadow: inset 0 0 0 1px var(--hairline) !important;
+    color: var(--text-body) !important; font-size: 12px;
+}
+#container input.hc-thpre:first-of-type { margin-left: 8px; }
+#container input.hc-thpre:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--accent) !important; color: var(--accent) !important; }
+
+/* ---------- 狀態訊息（原本黃色字；不分色，跟其他頁一樣用淡色） ---------- */
+#label {
+    width: auto;
+    margin: 12px 4px 0;
+    font-family: var(--font-code);
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* ---------- 「全部」那一組：跟六軸的格子分開，看得出是一起的 ----------
+   [六軸格子] │ [全部值] [All] [Set]
+   全部值：強調色虛線框；All：強調色；Set（真的送出）：主要按鈕 */
+#container td.hc-all { padding-left: 12px; border-left: 1px solid var(--hairline); }
+#container input.hc-allin {
+    width: 52px !important;
+    border: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent) !important;
+    background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)) !important;
+    color: var(--text) !important;
+    font-weight: 600;
+}
+#container input.hc-allin::placeholder { color: var(--text-faint); font-weight: 400; }
+#container input.hc-allin:focus { border-style: solid !important; border-color: var(--accent) !important; }
+#container input.hc-allbtn {
+    background: var(--accent-soft) !important;
+    color: var(--accent) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent) !important;
+    font-weight: 600;
+}
+#container input.hc-allbtn:hover:not(:disabled) { background: var(--accent) !important; color: var(--accent-fg, #fff) !important; }
+#container td.hc-allops { white-space: nowrap; }
+#container input.hc-set { min-width: 52px; }
+/* 夾持那兩列：全部值前面也隔開一點 */
+#container section.third input.hc-allin { margin-left: 10px; }
+
+/* ---------- 馬達狀態（hand-control-ux.js） ----------
+   原本的 Version / Temp / Fault / Torque / TouchType 表藏起來，改成關節表的兩欄 + 底部小標籤 */
+#container table[id^="hc-info-"] { display: none; }
+#container td.hc-st {
+    min-width: 40px;
+    font-family: var(--font-code);
+    font-size: 12px;
+    text-align: center;
+    color: var(--text-body);
+}
+#container td.hc-st.is-none { color: var(--text-faint); }
+#container td.hc-temp.is-warn { color: var(--warn); font-weight: 700; }
+#container td.hc-temp.is-bad  { color: var(--off); font-weight: 700; }
+#container td.hc-fault.is-ok  { color: var(--text-muted); font-size: 11px; }
+#container td.hc-fault.is-bad {
+    color: #fff;
+    font-weight: 700;
+}
+#container td.hc-fault.is-bad::before { content: ''; }
+#container td.hc-fault.is-bad { background: color-mix(in srgb, var(--off) 85%, transparent); border-radius: 8px; }
+
+.hc-chip {
+    padding: 3px 10px;
+    border-radius: var(--r-chip);
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    font-family: var(--font-code);
+    font-size: 11px;
+    color: var(--text-body);
+    cursor: default;
+}
+.hc-chip.is-warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 50%, transparent); background: color-mix(in srgb, var(--warn) 10%, var(--surface-2)); }
+/* Torque 列後面：硬體回讀跟設定不同時才出現 */
+#container td.hc-trq-note { font-family: var(--font-code); font-size: 11px; white-space: nowrap; }
+#container td.hc-trq-note.is-warn { color: var(--warn); }
+.hc-card-head .hc-chip[hidden] { display: none; }

@@ -3,18 +3,22 @@
 
 <head>
 	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<link rel="SHORTCUT ICON" href="./picture/icon.png">
 	<title>HandControl</title>
 
-	<!-- CSS References -->
+	<!-- Framer 風格版：頁面內嵌的樣式與 JS 原封不動複製自上一層的 HandControlInterface.html，
+	     只重寫外層 HTML（id、name、onclick 都不變），排法跟原頁一樣。
+	     外觀在 ./design_common/hand-control.css（只用變數），主題變數 ./design_common/framer.css -->
 	<link rel="stylesheet" type="text/css" rel="stylesheet" href="./css/style.css">
 
-	<!-- JavaScript References -->
 	<script src="./js/config.js"></script>
-	<script src="./js/nav.js"></script>
 	<script src="./js/hand_presets.js"></script>
 	<script type="text/javascript" src="./js/roslib/eventemitter2.min.js"></script>
 	<script type="text/javascript" src="./js/roslib/roslib.min.js"></script>
+	<!-- 展示模式：網址加 ?demo=1 才啟用，會停用 ROS 連線；必須在頁面的 ROS 程式之前 -->
+	<script src="./design_common/demo.js"></script>
+	<script src="./design_common/hand-control-demo.js"></script>
 
 	<style type="text/css">
 		body {
@@ -131,92 +135,104 @@
 		.hit { color: #f44336; font-weight: bold; }
 		.frozen { color: #ffd24d; font-weight: bold; }
 	</style>
+	<link rel="stylesheet" type="text/css" href="./design_common/base.css">
+	<link rel="stylesheet" type="text/css" href="./design_common/hand-control.css">
+	<link rel="stylesheet" type="text/css" href="./design_common/framer.css">
+	<link rel="stylesheet" type="text/css" href="./design_common/palettes.css">
+	<!-- 色調：要在頁面畫出來之前套用，所以同步載入 -->
+	<script src="./design_common/palette.js"></script>
+	<link rel="stylesheet" type="text/css" href="./design_common/motion.css">
+	<link rel="stylesheet" type="text/css" href="./design_common/status.css">
+	<!-- Inter 字體；離線時會自動退回系統字體 -->
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+	<!-- 動畫層 / 自訂下拉框 / 連線狀態 / 本頁的畫面增強：都只觀察畫面，拿掉不影響功能 -->
+	<script src="./design_common/motion.js" defer></script>
+	<script src="./design_common/select.js" defer></script>
+	<script src="./design_common/status.js" defer></script>
+	<script src="./design_common/hand-control-ux.js" defer></script>
+	<script src="./js/nav.js" data-style="framer"></script>
 </head>
 
 <body>
 	<ul id="mainnav"></ul>
-	<br>
 
-	<div style="padding-left: 20px; height: 70px;">
-		<div style="height: 26px;">
-			<p id="connected">Connected</p>
+	<div id="page-header">
+		<div>
+			<span class="eyebrow">HuroCup · Hand</span>
+			<h1 id="page-title"><span class="title-mark"></span><span class="title-text">Hand Control</span></h1>
 		</div>
 		<div class="strategy-box">
 			<span class="strategy-label">Strategy</span>
 			<span id="current-strategy-name">---</span>
 		</div>
+		<p id="connected">Connected</p>
 	</div>
 
-	<div id="head" align="center">
-		<h1 align="center" id="header" style="color: white; margin: 4px;">Hand Control Interface</h1>
-		<table>
-			<tr>
-				<td>
-					<select style="height:25px; margin-right: 5px;" id="addressSelect">
-						<option value="localhost">localhost</option>
-					</select>
-				</td>
-				<td>
-					<button type="button" style="width:110px ;height:25px;" onclick="enterAddress()">Enter Address</button>
-				</td>
-				<td style="padding-left:20px;">
-					<input type="button" id="stopButton" value="STOP" onclick="sendStop()"
-					       title="停掉夾持與播放，回手動。手保持在目前位置，不需要解除">
-				</td>
-			</tr>
-		</table>
+	<!-- 工具列：位址、Enter Address、STOP（id 與 onclick 不變） -->
+	<div id="head" class="hc-toolbar m-rise">
+		<div class="tb-group">
+			<span class="tb-cap">Robot</span>
+			<select id="addressSelect">
+				<option value="localhost">localhost</option>
+			</select>
+			<button type="button" onclick="enterAddress()">Enter Address</button>
+		</div>
+		<!-- 雙手同步：原本在下方的 Sync / Stop 卡片（只有這一個開關），全域設定移到工具列 -->
+		<div class="tb-group hc-sync-group" title="開啟後動一隻手，另一隻跟著動">
+			<span class="tb-cap">Sync</span>
+			<label class="ip-switch"><input type="checkbox" id="hc-sync" onchange="toggleSync()"><span>雙手同步</span></label>
+		</div>
+		<input type="button" id="stopButton" value="STOP" onclick="sendStop()"
+		       title="停掉夾持與播放，回手動。手保持在目前位置，不需要解除">
 	</div>
 
 	<div id="container">
 
 		<!-- ================= 左手 / 右手 ================= -->
-		<section class="hand" align="center">
-			<b><h align="center" style="font-size: 23px">LEFT&nbsp;HAND</h></b>
-			&nbsp;<span id="hc-online-left" class="state-off">OFFLINE</span>
-			<br>
+		<section class="hand card m-rise" align="center">
+			<div class="hc-card-head"><h2>LEFT HAND</h2><span id="hc-online-left" class="state-off">OFFLINE</span></div>
 			<table class="control" id="hc-joints-left"></table>
 			<br>
 			<table class="control">
 				<tr>
 					<td class="label">Speed:</td>
 					<td id="hc-spd-left"></td>
-					<td><input type="text" id="hc-spdall-left" class="TxtS" value="200"
+					<td class="hc-all"><input type="text" id="hc-spdall-left" class="TxtS hc-allin" placeholder="全部" value="200"
 					           title="填一個值，按 All 把六軸設成同值"></td>
-					<td><input type="button" class="Button" value="All" onclick="setAll('left','spd')">
-					    <input type="button" class="Button" value="Set" onclick="applySpeed('left')"></td>
+					<td class="hc-allops"><input type="button" class="Button hc-allbtn" value="All" onclick="setAll('left','spd')" title="把左邊這個值填進六軸">
+					    <input type="button" class="Button btn-primary hc-set" value="Set" onclick="applySpeed('left')" title="送出六軸速度"></td>
 				</tr>
 				<tr>
 					<td class="label">Torque:</td>
 					<td id="hc-trq-left"></td>
-					<td><input type="text" id="hc-trqall-left" class="TxtS" value="250"></td>
-					<td><input type="button" class="Button" value="All" onclick="setAll('left','trq')">
-					    <input type="button" class="Button" value="Set" onclick="applyTorque('left')"></td>
+					<td class="hc-all"><input type="text" id="hc-trqall-left" class="TxtS hc-allin" placeholder="全部" value="250"></td>
+					<td class="hc-allops"><input type="button" class="Button hc-allbtn" value="All" onclick="setAll('left','trq')" title="把左邊這個值填進六軸">
+					    <input type="button" class="Button btn-primary hc-set" value="Set" onclick="applyTorque('left')" title="送出六軸扭矩上限"></td>
 				</tr>
 			</table>
 			<br>
 			<table class="control" id="hc-info-left"></table>
 		</section>
 
-		<section class="hand" align="center">
-			<b><h align="center" style="font-size: 23px">RIGHT&nbsp;HAND</h></b>
-			&nbsp;<span id="hc-online-right" class="state-off">OFFLINE</span>
-			<br>
+		<section class="hand card m-rise" align="center">
+			<div class="hc-card-head"><h2>RIGHT HAND</h2><span id="hc-online-right" class="state-off">OFFLINE</span></div>
 			<table class="control" id="hc-joints-right"></table>
 			<br>
 			<table class="control">
 				<tr>
 					<td class="label">Speed:</td>
 					<td id="hc-spd-right"></td>
-					<td><input type="text" id="hc-spdall-right" class="TxtS" value="200"></td>
-					<td><input type="button" class="Button" value="All" onclick="setAll('right','spd')">
-					    <input type="button" class="Button" value="Set" onclick="applySpeed('right')"></td>
+					<td class="hc-all"><input type="text" id="hc-spdall-right" class="TxtS hc-allin" placeholder="全部" value="200"></td>
+					<td class="hc-allops"><input type="button" class="Button hc-allbtn" value="All" onclick="setAll('right','spd')" title="把左邊這個值填進六軸">
+					    <input type="button" class="Button btn-primary hc-set" value="Set" onclick="applySpeed('right')" title="送出六軸速度"></td>
 				</tr>
 				<tr>
 					<td class="label">Torque:</td>
 					<td id="hc-trq-right"></td>
-					<td><input type="text" id="hc-trqall-right" class="TxtS" value="250"></td>
-					<td><input type="button" class="Button" value="All" onclick="setAll('right','trq')">
-					    <input type="button" class="Button" value="Set" onclick="applyTorque('right')"></td>
+					<td class="hc-all"><input type="text" id="hc-trqall-right" class="TxtS hc-allin" placeholder="全部" value="250"></td>
+					<td class="hc-allops"><input type="button" class="Button hc-allbtn" value="All" onclick="setAll('right','trq')" title="把左邊這個值填進六軸">
+					    <input type="button" class="Button btn-primary hc-set" value="Set" onclick="applyTorque('right')" title="送出六軸扭矩上限"></td>
 				</tr>
 			</table>
 			<br>
@@ -226,16 +242,17 @@
 		<div style="clear: both;"></div>
 
 		<!-- ================= 預設動作 / 雙手同步 / 夾持 ================= -->
-		<section class="third" align="center">
-			<b><h align="center" style="font-size: 23px">Preset&nbsp;Action</h></b>
-			<br>
+		<section class="third card m-rise" align="center">
+			<div class="hc-card-head"><h2>Preset Action</h2></div>
 			<table class="control">
 				<tr>
 					<td class="label">作用範圍:</td>
 					<td align="left">
-						<input type="radio" name="hc-scope" value="both" checked> 雙手
-						<input type="radio" name="hc-scope" value="left"> 左手
-						<input type="radio" name="hc-scope" value="right"> 右手
+						<section class="seg hc-scope">
+							<label class="seg-item"><input type="radio" name="hc-scope" value="both" checked><span>雙手</span></label>
+							<label class="seg-item"><input type="radio" name="hc-scope" value="left"><span>左手</span></label>
+							<label class="seg-item"><input type="radio" name="hc-scope" value="right"><span>右手</span></label>
+						</section>
 					</td>
 				</tr>
 
@@ -244,20 +261,8 @@
 			<div id="hc-presets" style="width: 440px;"></div>
 		</section>
 
-		<section class="third" align="center">
-			<b><h align="center" style="font-size: 23px">Sync&nbsp;/&nbsp;Stop</h></b>
-			<br>
-			<table class="control">
-				<tr>
-					<td class="label">雙手同步:</td>
-					<td align="left"><input type="checkbox" id="hc-sync" onchange="toggleSync()"> 開啟</td>
-				</tr>
-			</table>
-
-		</section>
-
-		<section class="third" align="center">
-			<b><h align="center" style="font-size: 23px">Grip&nbsp;To&nbsp;Pressure</h></b>
+		<section class="third card m-rise" align="center">
+			<div class="hc-card-head"><h2>Grip To Pressure</h2></div>
 			<div id="hc-grip-status">待機</div>
 			<table class="control">
 				<tr>
@@ -284,18 +289,18 @@
 				<tr>
 					<td class="label">壓力門檻:</td>
 					<td align="left"><span id="hc-grip-th"></span>
-						<input type="text" id="hc-grip-thall" class="TxtS" value="250"
+						<input type="text" id="hc-grip-thall" class="TxtS hc-allin" value="250"
 						       title="0~10200（40 格總和）。空載實測是 0，所以有數字就是真的碰到了。
-輕觸 50~150／輕握 200~400／紮實 600~1000">
-						<input type="button" class="Button" value="All" onclick="setAllThreshold()">
+輕觸 50／輕握 100／紮實 200">
+						<input type="button" class="Button hc-allbtn" value="All" onclick="setAllThreshold()" title="把左邊這個值填進五指">
 					</td>
 				</tr>
 				<tr>
 					<td class="label">閉合目標:</td>
 					<td align="left"><span id="hc-grip-tg"></span>
-						<input type="text" id="hc-grip-tgall" class="TxtS" value="0">
-						<input type="button" class="Button" value="All"
-						       onclick="setAllTarget()">
+						<input type="text" id="hc-grip-tgall" class="TxtS hc-allin" value="0">
+						<input type="button" class="Button hc-allbtn" value="All"
+						       onclick="setAllTarget()" title="把左邊這個值填進六軸">
 					</td>
 				</tr>
 				<tr>
@@ -306,7 +311,7 @@
 4 大約是 120 刻度/秒，從全開收到全閉約 2 秒。越小越輕柔但越慢">
 						<input type="text" id="hc-grip-timeout" class="TxtS" value="10"
 						       title="秒">
-						<span style="font-size:12px; color:#bbb;">count / 秒</span>
+						<span class="hc-unit">count / 秒</span>
 					</td>
 				</tr>
 				<tr>
@@ -315,7 +320,7 @@
 						<input type="text" id="hc-grip-release" class="TxtS" value="80"
 						       title="只有 hold 模式用得到：壓力掉到「門檻 - 此值」以下才會再夾緊。
 太小會在門檻附近一直抖，太大會鬆很多才補。抓門檻的 1/3 左右">
-						<input type="button" class="Button" value="開始夾持" onclick="startGrip()">
+						<input type="button" class="Button btn-primary" value="開始夾持" onclick="startGrip()">
 						<input type="button" class="Button" value="停止" onclick="stopGrip()">
 					</td>
 				</tr>
@@ -333,7 +338,7 @@
 	<script type="text/javascript">
 
         // ===================================================================
-        // 連線（寫法與 arm_control.html 一致）
+        // 連線
         // ===================================================================
         var myAddress = window.ROBOT_CONFIG.ip;
         var ros = new ROSLIB.Ros({ url: 'ws://' + window.ROBOT_CONFIG.ip + ':9090' });
@@ -347,12 +352,22 @@
         ros.on('error', function () { setConn(false); });
         ros.on('close', function () { setConn(false); });
 
+        // 沒連線時按鈕全部鎖住、連上才解開（跟 HandMotion 一樣；2026-11-25 新舊版一起加）
+        // 滑桿另外由 setOnline 依「那隻手有沒有上線」鎖
+        var connOk = false;
         function setConn(ok) {
+            connOk = !!ok;
             document.getElementById('connected').style.display = ok ? 'inline' : 'none';
             if (!ok) {
                 document.body.style.backgroundImage = 'url(./picture/Gray_Background.jpg)';
                 ['left', 'right'].forEach(function (s) { setOnline(s, false); });
             }
+            lockForConn();
+        }
+        // 會送指令的按鈕：預設動作、All / Set、夾持、STOP、雙手同步
+        function lockForConn() {
+            var bs = document.querySelectorAll('#container input[type=button], #stopButton, #hc-sync');
+            for (var i = 0; i < bs.length; i++) bs[i].disabled = !connOk;
         }
 
         function enterAddress() {
@@ -855,6 +870,7 @@
             // 預設動作是純前端的（js/hand_presets.js 用 <script src> 載入，
             // 所以這裡已經拿得到，不用等 rosbridge 也不用等非同步載入）
             renderPresets(window.HAND_PRESETS);
+            lockForConn();
         });
     	</script>
 </body>

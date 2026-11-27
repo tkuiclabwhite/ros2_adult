@@ -3,15 +3,22 @@
 
 <head>
 	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<link rel="SHORTCUT ICON" href="./picture/icon.png">
 
-	<!-- CSS References -->
-	<link rel="stylesheet" type="text/css" rel="stylesheet" href="./css/style.css">
+	<!-- Framer 風格 + 動畫層測試版：頁面內嵌的 JS 與 <style> 原封不動複製自上一層的 ImageProcessInterface.html，
+	     外觀在 ./design_common/image-process.css（只用變數），主題變數 ./design_common/framer.css -->
+
+	<!-- CSS References（版面沿用原本） -->
+	<link rel="stylesheet" type="text/css" href="./css/style.css">
 
 	<!-- JavaScript References -->
 	<script src="./js/config.js"></script>
 	<script type="text/javascript" src="./js/roslib/eventemitter2.min.js"></script>
 	<script type="text/javascript" src="./js/roslib/roslib.min.js"></script>
+	<!-- 展示模式：網址加 ?demo=1 才啟用，會停用 ROS 連線；必須在下面的 ROS 程式之前 -->
+	<script src="./design_common/demo.js"></script>
+	<script src="./design_common/image-demo.js"></script>
 	<script type="text/javascript" type="text/javascript">
 
 		var wasOnline = true;
@@ -736,6 +743,55 @@
 				// document.getElementById("你的按鈕ID").style.backgroundColor = "red";
 			}
 		}
+		// ---- 頭部扭力狀態同步 ----
+		// motionpackage 訂閱 /set_torque 記錄每顆馬達最後一次的開關（/package/GetTorqueState 可查）。
+		// 這裡連線後先查一次，之後再訂閱 /set_torque：不管是這頁、MotionControl 或其他分頁改了扭力，
+		// isHeadTorqueOn 都跟著變，按 No Torque? 時送出的才會是正確的反向狀態。
+		// 頭部三顆（28、29、30）都開著才算「開」。
+		var headTorqueStates = { 28: 0, 29: 0, 30: 0 };
+		function ApplyHeadTorqueStates() {
+			isHeadTorqueOn = headTorqueStates[28] === 1 && headTorqueStates[29] === 1 && headTorqueStates[30] === 1;
+		}
+		var HeadTorqueStateClient = new ROSLIB.Service({
+			ros: ros,
+			name: '/package/GetTorqueState',
+			serviceType: 'tku_msgs/TorqueState'
+		});
+		function LoadHeadTorqueState() {
+			HeadTorqueStateClient.callService(new ROSLIB.ServiceRequest({ query: true }), function (res) {
+				if (!res || !res.states) return;
+				[28, 29, 30].forEach(function (id) { headTorqueStates[id] = res.states[id - 1] === 1 ? 1 : 0; });
+				ApplyHeadTorqueStates();
+				console.log("[Head Torque] 已載入狀態", headTorqueStates);
+			});
+		}
+		ros.on('connection', LoadHeadTorqueState);
+		var HeadTorqueEcho_Topic = new ROSLIB.Topic({
+			ros: ros,
+			name: '/set_torque',
+			messageType: 'std_msgs/Int16MultiArray'
+		});
+		HeadTorqueEcho_Topic.subscribe(function (msg) {
+			if (!msg.data || msg.data.length < 2) return;
+			var id = msg.data[0], state = msg.data[1] ? 1 : 0;
+			if (id === 0) { headTorqueStates[28] = headTorqueStates[29] = headTorqueStates[30] = state; }   // 0 = 全身
+			else if (id in headTorqueStates) { headTorqueStates[id] = state; }
+			else return;
+			ApplyHeadTorqueStates();
+		});
+		// driver_node 從馬達讀回的實際扭力（latched，index 0 對應 ID 1），整排校正頭部狀態
+		var HeadTorqueHw_Topic = new ROSLIB.Topic({
+			ros: ros,
+			name: '/torque_state',
+			messageType: 'std_msgs/Int16MultiArray'
+		});
+		HeadTorqueHw_Topic.subscribe(function (msg) {
+			if (!msg.data) return;
+			[28, 29, 30].forEach(function (id) {
+				if (msg.data.length >= id) headTorqueStates[id] = msg.data[id - 1] ? 1 : 0;
+			});
+			ApplyHeadTorqueStates();
+		});
 		function ClearDrawImage() {
 			ClearDraw_msg.data = true;
 			ClearDraw_Topic.publish(ClearDraw_msg);
@@ -1357,6 +1413,7 @@
 			}
 		}
 	</script>
+
 	<style type="text/css">
 		body {
 			width: 1520px;
@@ -1600,7 +1657,8 @@
 			border-color: #03e9f4;
 		}
 	</style>
-	<title>HumanoidInterface</title>
+
+	<title>Image Process</title>
 	<script src="../src/strategy/strategy/strategy.js"></script>
 
 <script>
@@ -1633,67 +1691,86 @@
 		LoadCamera();
 	});
 	</script>
-<script src="./js/nav.js"></script>
+
+
+	<!-- 外觀：要排在上面內嵌 <style> 之後才蓋得過去 -->
+	<link rel="stylesheet" type="text/css" href="./design_common/base.css">
+	<link rel="stylesheet" type="text/css" href="./design_common/image-process.css">
+	<link rel="stylesheet" type="text/css" href="./design_common/framer.css">
+	<link rel="stylesheet" type="text/css" href="./design_common/palettes.css">
+	<!-- 色調：要在頁面畫出來之前套用，所以同步載入 -->
+	<script src="./design_common/palette.js"></script>
+	<link rel="stylesheet" type="text/css" href="./design_common/motion.css">
+	<link rel="stylesheet" type="text/css" href="./design_common/status.css">
+	<!-- Inter 字體；離線時會自動退回系統字體 -->
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+	<!-- 動畫層 / 自訂下拉框 / 連線狀態 / 本頁的畫面增強：都只觀察畫面，拿掉不影響功能 -->
+	<script src="./design_common/motion.js" defer></script>
+	<script src="./design_common/select.js" defer></script>
+	<script src="./design_common/status.js" defer></script>
+	<script src="./design_common/image-ux.js" defer></script>
+	<script src="./js/nav.js" data-style="framer"></script>
+	<script src="./design_common/cam-unsaved.js"></script>
 </head>
 
 <body>
 	<!-- NAV BAR -->
-    <ul id="mainnav"></ul>
-	<br />
-	<p id="connected" style="color:#00D600; display:none; font-size: 20px;">
-		Connected
-	</p>
+	<ul id="mainnav"></ul>
+	<div id="page-header">
+		<div>
+			<span class="eyebrow">HuroCup · Vision</span>
+			<h1 id="page-title"><span class="title-mark"></span><span class="title-text">Image Process</span></h1>
+		</div>
+		<p id="connected" style="color:#00D600; display:none; font-size: 20px;">
+			Connected
+		</p>
+	</div>
 	<form>
 
-		<div id="head" align="center">
-			<h1 id="header">Humanoid Interface</h1>
-			<table>
-				<tr>
-					<td>
-						<select style="height:25px; margin-right: 5px;" id="addressSelect">
-							<option value="localhost">localhost</option>
-						</select>
-					</td>
-					<td>
-						<button type="button" style="width:110px ;height:25px;" id="changeAddressButton" onclick="enterAddress()">Enter Address</button>
-					</td>
-					<td>
-						<select style="height:25px; margin-right: 5px;" id="strategy_location" >
-							<option value="ar">ar</option>
-							<option value="bb">bb</option>
-							<option value="mar">mar </option>
-							<option value="obs">obs </option>
-							<option value="wl">wl</option>
-							<option value="sr">sr</option>
-							<option value="sp">sp</option>
-							<option value="pk">pk</option>
-							<option value="nstc">nstc</option>
-						</select>
-					</td>
-					<td>
-						<button type="button" style="width:110px ;height:25px;" id="changelocationButton" onclick="strategylocation()">location_load</button>
-					</td>
-					<td>
-						<button type="button" style="width:70px ;height:25px;margin-left: 10px;" id="saveAllButton" onclick="saveAll()">SaveAll</button>
-					</td>
-				</tr>
-			</table>
-			<td>
-				<button type="button" style="width:60px ;height:25px;margin-top: 15px; margin-left: 5px; background-color: #4CAF50; color: white; border: none; border-radius: 3px; cursor: pointer;" onclick="sendIsStartSignal(true)">Start</button>
-			</td>
-			<td>
-				<button type="button" style="width:60px ;height:25px;margin-left: 15px; margin-left: 5px; background-color: #f44336; color: white; border: none; border-radius: 3px; cursor: pointer;" onclick="sendIsStartSignal(false)">Stop</button>
-			</td>
-		</div>
-		<div id="container" align="center">
-			<!-- <div id="div_orign_image"> -->
-				<!-- <img id="orign_image" style="-webkit-user-select: none; display:inline;" src="http://0.0.0.0:8080/stream_viewer?topic=/image_raw"> -->
-				<!-- <img id="orign_image" style="-webkit-user-select: none; display:inline;" src="http://localhost:8080/stream_viewer?topic=/zed/zed_node/left/image_rect_color/compressed"/> -->
-			<div id="left_panel">
-				<select id="left-view-select" class="view-select" onChange="changeLeftView(this.value)">
-					<option value="left">左眼畫面</option>
-					<option value="depth">深度畫面</option>
+		<!-- 工具列：原本 #head 裡的位址 / 策略 / SaveAll / Start / Stop，id 與 onclick 都不變 -->
+		<div id="head" class="ip-toolbar m-rise">
+			<div class="tb-group">
+				<span class="tb-cap">Robot</span>
+				<select id="addressSelect">
+					<option value="localhost">localhost</option>
 				</select>
+				<button type="button" id="changeAddressButton" onclick="enterAddress()">Enter Address</button>
+			</div>
+			<div class="tb-group">
+				<span class="tb-cap">Strategy</span>
+				<select id="strategy_location" >
+					<option value="ar">ar</option>
+					<option value="bb">bb</option>
+					<option value="mar">mar </option>
+					<option value="obs">obs </option>
+					<option value="wl">wl</option>
+					<option value="sr">sr</option>
+					<option value="sp">sp</option>
+					<option value="pk">pk</option>
+					<option value="nstc">nstc</option>
+				</select>
+				<button type="button" id="changelocationButton" onclick="strategylocation()">location_load</button>
+			</div>
+			<div class="tb-group">
+				<button type="button" class="btn-primary" id="saveAllButton" onclick="saveAll()">SaveAll</button>
+			</div>
+			<div class="tb-group tb-run">
+				<span class="tb-cap">Run</span>
+				<button type="button" class="ip-start" onclick="sendIsStartSignal(true)">Start</button>
+				<button type="button" class="ip-stop" onclick="sendIsStartSignal(false)">Stop</button>
+			</div>
+		</div>
+
+		<div id="container" align="center">
+			<div id="left_panel" class="m-rise">
+				<div class="view-head">
+					<span class="vh-cap">Camera · <b>ZED X Mini</b></span>
+					<select id="left-view-select" class="view-select" onChange="changeLeftView(this.value)">
+						<option value="left">左眼畫面</option>
+						<option value="depth">深度畫面</option>
+					</select>
+				</div>
 				<div id="div_orign_image">
 					<img
 						id="orign_image"
@@ -1704,18 +1781,16 @@
 					<span id="ZedTemp" title="ZED camera temperature (/zed/zed_node/temperature/imu)">-- &deg;C</span>
 				</div>
 			</div>
-			<!-- </div> -->
 
-
-			<!-- <div id="div_color_image">
-				<img id="color_image" style="-webkit-user-select: none; display:inline;" src="">
-			</div> -->
-			<div id="right_panel">
-				<select id="right-view-select" class="view-select" onChange="changeRightView(this.value)">
-					<option value="overlap">疊合</option>
-					<option value="color">色模</option>
-					<option value="depth">深度</option>
-				</select>
+			<div id="right_panel" class="m-rise">
+				<div class="view-head">
+					<span class="vh-cap">Processed</span>
+					<select id="right-view-select" class="view-select" onChange="changeRightView(this.value)">
+						<option value="overlap">疊合</option>
+						<option value="color">色模</option>
+						<option value="depth">深度</option>
+					</select>
+				</div>
 				<div id="div_color_image">
 					<img
 						id="color_image"
@@ -1726,16 +1801,14 @@
 				</div>
 			</div>
 
-
-
-			<div id="HSV_Range" style="display:none;">
+			<div id="HSV_Range" class="m-rise" style="display:none;">
 				<style>
 				table.control { border-collapse: collapse; width: auto; }
 				table.control td { padding: 4px; vertical-align: middle; }
 				td.label { width: 110px; white-space: nowrap; }
 				/* 375 加上 label 的 110 已超過面板寬度，會把 Reset/Close 擠出去 */
 				td.controls { width: 200px; }
-				td.actions  { white-space: nowrap; }              
+				td.actions  { white-space: nowrap; }
 				p.text { margin: 0; }
 				/* Single_distance / Single_overlap 這類字串在 100px 會被截斷 */
 				.select-lg { height: 26px; width: 150px; }
@@ -1743,6 +1816,7 @@
 				.Button { height: 26px; margin-left: 6px; }
 				</style>
 
+				<div class="ip-cap">Color model · HSV</div>
 				<table class="control">
 				<tr>
 					<td class="label"><p class="text">Build Status:</p></td>
@@ -1752,15 +1826,12 @@
 						<option value="Single_color_build">Single_color</option>
 					</select>
 					</td>
-					<!-- <td class="actions">
-					<input type="button" class="Button" value="Select" onClick="SelectBuildFunction()">
-					</td> -->
 				</tr>
 
 				<tr>
 					<td class="label"><p class="text">Color Select :</p></td>
 					<td class="controls">
-					<select id="colorlabel" class="select-sm" onChange="changecolorlabel(this.value)">
+					<select id="colorlabel" class="select-sm cdot-sel" onChange="changecolorlabel(this.value)">
 						<option value="orange">Orange</option>
 						<option value="yellow">Yellow</option>
 						<option value="blue">Blue</option>
@@ -1775,6 +1846,12 @@
 					<input type="button" class="Button" value="Reset" onClick="ResetColorModelFunction()"><input type="button" class="Button" value="Close" onClick="CloseColorModelFunction()">
 					</td>
 				</tr>
+				<tr>
+					<td class="label"><p class="text">Preview :</p></td>
+					<td colspan="2">
+						<div class="hsv-row"><span id="hsv-preview" class="hsv-preview"></span><span id="hsv-preview-text" class="hsv-text"></span></div>
+					</td>
+				</tr>
 				</table>
 
 				<table>
@@ -1782,7 +1859,7 @@
 						<td>
 							<p class="text">Hue:</p>
 						</td>
-						<td><img src="./picture/HSVS255.jpg" width="370" height="20">
+						<td><span class="hue-strip"><img src="./picture/HSVS255.jpg" width="370" height="20"><i class="hs-l"></i><i class="hs-r"></i></span>
 						</td>
 					</tr>
 					<tr>
@@ -1820,7 +1897,7 @@
 						<td><input class="Range" id="bmaxRange" name="bmaxRange" type="range" min="0" max="255" value="255" oninput="showbmaxValue(this.value)" /></td>
 					</tr>
 				</table>
-				<table width="480">
+				<table width="480" class="ip-actions">
 					<tr>
 						<td align="center">
 							<input type="button" class="Button" id="SaveColorModel" value="Save" onClick="SaveColorModelFunction()" style="width:150px; height:45px"></input>
@@ -1833,7 +1910,8 @@
 			</div>
 
 			<!-- 深度模式：架構比照色模，維度從顏色換成距離（單位公分） -->
-			<div id="Depth_Range" style="display:none;">
+			<div id="Depth_Range" class="m-rise" style="display:none;">
+				<div class="ip-cap">Depth model · cm</div>
 				<table class="control">
 				<tr>
 					<td class="label"><p class="text">Build Status:</p></td>
@@ -1878,7 +1956,7 @@
 					</tr>
 				</table>
 
-				<table width="480">
+				<table width="480" class="ip-actions">
 					<tr>
 						<td align="center">
 							<input type="button" class="Button" id="SaveDepthModel" value="Save" onClick="SaveDepthModelFunction()" style="width:150px; height:45px"></input>
@@ -1891,7 +1969,8 @@
 			</div>
 
 			<!-- 疊合模式：色彩 mask 與距離 mask 取交集，Set1~Set8 顯示色固定不可選 -->
-			<div id="Overlap_Range">
+			<div id="Overlap_Range" class="m-rise">
+				<div class="ip-cap">Overlap · color ∩ distance</div>
 				<table class="control">
 				<tr>
 					<td class="label"><p class="text">Build Status:</p></td>
@@ -1923,7 +2002,7 @@
 				<tr>
 					<td class="label"><p class="text">Color :</p></td>
 					<td class="controls">
-					<select id="setcolor" class="select-sm" onChange="changesetcolor(this.value)">
+					<select id="setcolor" class="select-sm cdot-sel" onChange="changesetcolor(this.value)">
 						<option value="orange">Orange</option>
 						<option value="yellow">Yellow</option>
 						<option value="blue">Blue</option>
@@ -1950,12 +2029,12 @@
 					</select>
 					</td>
 					<td class="actions">
-					<input type="checkbox" id="setenable" onclick="changesetenable()">Enable
+					<label class="ip-switch"><input type="checkbox" id="setenable" onclick="changesetenable()">Enable</label>
 					</td>
 				</tr>
 				</table>
 
-				<table width="480">
+				<table width="480" class="ip-actions">
 					<tr>
 						<td align="center">
 							<input type="button" class="Button" id="SaveOverlapModel" value="Save" onClick="SaveOverlapModelFunction()" style="width:150px; height:45px"></input>
@@ -1967,13 +2046,10 @@
 				</table>
 			</div>
 
-			<div id="select">
-				<div>
+			<div id="select" class="m-rise">
+				<div class="ip-tools">
 					<table width="480" style="table-layout: fixed;">
 						<tr>
-							<!-- <td>
-								<input style="margin-right: 5px; height:25px;" type="button" class="Button" id="B_Start" value="Start" onClick="WebStart()"></input>
-							</td> -->
 							<!-- Hz 10%，其餘四顆平分。寬度不夠放熊，No Torque? 的完整字串與熊留在 title。 -->
 							<td align="center" style="width:22.5%">
 								<input type="button" class="Button" id="B_ColorModelForm" value="No Torque?"
@@ -1999,17 +2075,18 @@
 					</table>
 				</div>
 				<div>
+					<div class="ip-cap">Head · ID 28 / 29 / 30</div>
 					<table width="480">
 						<tr>
 							<td colspan="3">
-								<p class="text" style="font-size: 15px;">Horizontal:</p>
+								<p class="text">Horizontal:</p>
 							</td>
 						</tr>
 						<tr>
-							<td rowspan="2"><input style="width: 39px;" type="text" class="ValueText" id="HorizontalPositionValue" size="12" value="2048" onchange="rangeHorizontalPosition(this.value)" /></td>
+							<td rowspan="2"><input type="text" class="ValueText" id="HorizontalPositionValue" size="12" value="2048" onchange="rangeHorizontalPosition(this.value)" /></td>
 							<td><input class="Range" id="HorizontalPositionRange" name="HorizontalPositionRange" type="range" min="1024" max="3096"
 								 value="2048" oninput="showHorizontalPosition(this.value)"/></td>
-							<td rowspan="2"><input style="width: 39px;" type="text" class="ValueText" id="HorizontalSpeedValue" size="12" value="1" onchange="rangeHorizontalSpeed(this.value)" /></td>
+							<td rowspan="2"><input type="text" class="ValueText" id="HorizontalSpeedValue" size="12" value="1" onchange="rangeHorizontalSpeed(this.value)" /></td>
 						</tr>
 						<tr>
 							<td><input class="Range" id="HorizontalSpeedRange" name="HorizontalSpeedRange" type="range" min="1" max="200"
@@ -2017,14 +2094,14 @@
 						</tr>
 						<tr>
 							<td colspan="3">
-								<p class="text" style="font-size: 15px;">Vertical:</p>
+								<p class="text">Vertical:</p>
 							</td>
 						</tr>
 						<tr>
-							<td rowspan="2"><input style="width: 39px;" type="text" class="ValueText" id="VerticalPositionValue" size="12" value="2048" onchange="rangeVerticalPosition(this.value)" /></td>
+							<td rowspan="2"><input type="text" class="ValueText" id="VerticalPositionValue" size="12" value="2048" onchange="rangeVerticalPosition(this.value)" /></td>
 							<td><input class="Range" id="VerticalPositionRange" name="VerticalPositionRange" type="range" min="850" max="2400"
 								 value="2048" oninput="showVerticalPosition(this.value)" /></td>
-							<td rowspan="2"><input style="width: 39px;" type="text" class="ValueText" id="VerticalSpeedValue" size="12" value="1" onchange="rangeVerticalSpeed(this.value)" /></td>
+							<td rowspan="2"><input type="text" class="ValueText" id="VerticalSpeedValue" size="12" value="1" onchange="rangeVerticalSpeed(this.value)" /></td>
 						</tr>
 						<tr>
 							<td><input class="Range" id="VerticalSpeedRange" name="VerticalSpeedRange" type="range" min="1" max="200" value="1"
@@ -2032,14 +2109,14 @@
 						</tr>
 						<tr>
 							<td colspan="3">
-								<p class="text" style="font-size: 15px;">Roll:</p>
+								<p class="text">Roll:</p>
 							</td>
 						</tr>
 						<tr>
-							<td rowspan="2"><input style="width: 39px;" type="text" class="ValueText" id="RollPositionValue" size="12" value="2048" onchange="rangeRollPosition(this.value)" /></td>
+							<td rowspan="2"><input type="text" class="ValueText" id="RollPositionValue" size="12" value="2048" onchange="rangeRollPosition(this.value)" /></td>
 							<td><input class="Range" id="RollPositionRange" name="RollPositionRange" type="range" min="1024" max="3072"
 								 value="2048" oninput="showRollPosition(this.value)" /></td>
-							<td rowspan="2"><input style="width: 39px;" type="text" class="ValueText" id="RollSpeedValue" size="12" value="1" onchange="rangeRollSpeed(this.value)" /></td>
+							<td rowspan="2"><input type="text" class="ValueText" id="RollSpeedValue" size="12" value="1" onchange="rangeRollSpeed(this.value)" /></td>
 						</tr>
 						<tr>
 							<td><input class="Range" id="RollSpeedRange" name="RollSpeedRange" type="range" min="1" max="200" value="1"
@@ -2047,13 +2124,13 @@
 						</tr>
 					</table>
 				</div>
+				<div class="ip-sep"></div>
 				<!-- ZED X Mini 不支援 brightness / contrast / hue，改用 ZED SDK 實際可調的參數 -->
 				<div id="Camera">
-					<div style="float:left; margin-left:8px;">
-						<input type="checkbox" name="AutoExposureGain" id="AutoExposureGain" onclick="changeAutoExposureGain()">Auto Exposure/Gain
-					</div>
-					<div style="float:right; margin-right:12px;">
-						<input type="checkbox" name="AutoWhitBlance" id="AutoWhitBlance" onclick="changeAutoWhitBlance()">Auto WhiteBalance
+					<div class="ip-cap">Camera · ZED SDK</div>
+					<div class="cam-switches">
+						<label class="ip-switch"><input type="checkbox" name="AutoExposureGain" id="AutoExposureGain" onclick="changeAutoExposureGain()">Auto Exposure/Gain</label>
+						<label class="ip-switch"><input type="checkbox" name="AutoWhitBlance" id="AutoWhitBlance" onclick="changeAutoWhitBlance()">Auto WhiteBalance</label>
 					</div>
 					<table width="480">
 						<tr>
@@ -2088,18 +2165,7 @@
 							<td><input class="Range" id="CamSaturation" name="CamSaturation" type="range" min="0" max="8" value="4" oninput="showCamSaturation(this.value)" /></td>
 							<td><input type="text" class="ValueText" id="CamSaturationValue" size="12" value="4" onchange="rangeCamSaturation(this.value)" /></td>
 						</tr>
-						<!-- Denoising 效果在網頁預覽上看不太出來，先隱藏。
-						     參數本身仍會照 ZedCameraSet.ini 的值送給相機，只是不提供介面調整。
-						     要開回來把這段註解拿掉即可，JS 那邊已經寫成元素不存在也不會出錯。
-						<tr>
-							<td colspan="3"><p class="text">Denoising:</p></td>
-						</tr>
-						<tr>
-							<td width="25"></td>
-							<td><input class="Range" id="CamDenoising" name="CamDenoising" type="range" min="0" max="100" value="50" oninput="showCamDenoising(this.value)" /></td>
-							<td><input type="text" class="ValueText" id="CamDenoisingValue" size="12" value="50" onchange="rangeCamDenoising(this.value)" /></td>
-						</tr>
-						-->
+						<!-- Denoising 效果在網頁預覽上看不太出來，先隱藏（原頁同樣註解掉）。 -->
 						<tr>
 							<td colspan="3"><p class="text">Gamma:</p></td>
 						</tr>
@@ -2120,8 +2186,6 @@
 				</div>
 			</div>
 
-
-			
 		</div>
 
 	</form>
@@ -2172,6 +2236,7 @@
 			document.addEventListener('mouseup', function () { dragging = false; });
 		})();
 	</script>
+
 </body>
 
 </html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" type="text/css" rel="stylesheet" href="../css/style.css">
+  <link rel="SHORTCUT ICON" href="../picture/icon.png">
+  <style style="text/css">
+    a
+    {
+      text-decoration: none;
+      font-size: 21px;
+      color: white;
+    }
+    a:hover
+    {
+      text-decoration: underline;
+      font-size: 21px;
+      color: white;
+    }
+  </style>
+  <script src="../js/nav.js"></script>
+</head>
+
+<body>
+
+  <!-- NAV BAR -->
+  <ul id="mainnav"></ul>
+  <br />
+
+  <div>
+    <!-- Slide Show -->
+    <div class="slideshow-container">
+
+      <div class="mySlides fade">
+        <img class="indexImages" src="../resources/TKU_ICLab/web/photo1.jpg" style="width:100%">
+      </div>
+
+      <div class="mySlides fade">
+        <img class="indexImages" src="../resources/TKU_ICLab/web/photo2.jpg" style="width:100%">
+      </div>
+
+      <div class="mySlides fade">
+        <img class="indexImages" src="../resources/TKU_ICLab/web/photo3.jpg" style="width:100%">
+      </div>
+
+      <div class="mySlides fade">
+        <img class="indexImages" src="../resources/TKU_ICLab/web/photo4.jpg" style="width:100%">
+      </div>
+
+      <div class="mySlides fade">
+        <img class="indexImages" src="../resources/TKU_ICLab/web/photo5.jpg" style="width:100%">
+      </div>
+
+      <div class="mySlides fade">
+        <img class="indexImages" src="../resources/TKU_ICLab/web/photo6.jpg" style="width:100%">
+      </div>
+
+      <div class="mySlides fade">
+        <img class="indexImages" src="../resources/TKU_ICLab/web/photo7.jpg" style="width:100%">
+      </div>
+
+    </div>
+    <br>
+
+    <div style="text-align:center">
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+      <span class="dot"></span>
+    </div>
+  </div>
+  <br />
+  <hr style="margin:0px; padding: 0.5px; border-top:1px white solid;" />
+  <section class="desc" style="float: left; width: 50%; padding: 5px; margin-top: 20px;">
+    <h2 style="color: white; text-align: center; font-size: 27px; text-decoration: underline; margin-top: 0px;">About ICLab GitHub</h2>
+    <p style="font-size: 21px; color: white; margin: 4%;">
+      TKUICLab-humanoid&nbsp;:&nbsp;
+      <a href="https://github.com/TKUICLab-humanoid" target="_blank">https://github.com/TKUICLab-humanoid</a>
+      </br>
+      kidsize_gz&nbsp;:&nbsp;
+      <a href="https://github.com/TKUICLab-humanoid/kidsize_gz" target="_blank">https://github.com/TKUICLab-humanoid/kidsize_gz</a>
+      </br>
+      </br>
+      AR&nbsp;:&nbsp;
+      <a href="https://github.com/TKUICLab-humanoid/AR" target="_blank">https://github.com/TKUICLab-humanoid/AR</a>
+      </br>
+      BB&nbsp;:&nbsp;
+      <a href="https://github.com/TKUICLab-humanoid/BB" target="_blank">https://github.com/TKUICLab-humanoid/BB</a>
+      </br>
+      MAR&nbsp;:&nbsp;
+      <a href="https://github.com/TKUICLab-humanoid/MAR" target="_blank">https://github.com/TKUICLab-humanoid/MAR</a>
+      </br>
+      OBS&nbsp;:&nbsp;
+      <a href="https://github.com/TKUICLab-humanoid/OBS" target="_blank">https://github.com/TKUICLab-humanoid/OBS</a>
+      </br>
+      SP&nbsp;:&nbsp;
+      <a href="https://github.com/TKUICLab-humanoid/SP" target="_blank">https://github.com/TKUICLab-humanoid/SP</a>
+      </br>
+      SR&nbsp;:&nbsp;
+      <a href="https://github.com/TKUICLab-humanoid/SR" target="_blank">https://github.com/TKUICLab-humanoid/SR</a>
+      </br>
+      WL&nbsp;:&nbsp;
+      <a href="https://github.com/TKUICLab-humanoid/WL" target="_blank">https://github.com/TKUICLab-humanoid/WL</a>
+    </p>
+  </section>
+  </div>
+  <section align="center" style="padding: 5px; margin-top: 20px;">
+    <h2 style="color: white; text-align: center; font-size: 27px; text-decoration: underline; margin-top: 0px;">Video
+      Introduction</h2>
+    <!-- YouTube 嵌入在 file:// 開啟時會出現「錯誤 153」（沒有來源網址），改成點了開新分頁 -->
+    <a href="https://www.youtube.com/watch?v=U52KjAVZMio" target="_blank" style="display:inline-block; position:relative;">
+      <img src="../resources/TKU_ICLab/web/photo7.jpg" width="640" height="360" style="object-fit:cover; opacity:0.6; display:block;" alt="Video Introduction">
+      <span style="position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); color:white; font-size:22px; background:rgba(0,0,0,0.6); padding:10px 18px; border-radius:6px;">&#9654; 在 YouTube 觀看（需要網路）</span>
+    </a>
+  </section>
+  
+
+  <script>
+    var slideIndex = 0;
+    var slideTimer = null;
+    showSlides();
+
+    // 點下面的圓點跳到那一張，自動輪播從那一張重新計時
+    (function () {
+      var dots = document.getElementsByClassName("dot");
+      for (var k = 0; k < dots.length; k++) {
+        (function (n) {
+          dots[n].style.cursor = "pointer";
+          dots[n].onclick = function () {
+            clearTimeout(slideTimer);
+            slideIndex = n;          // showSlides 會先 +1，所以填 n 會顯示第 n+1 張
+            showSlides();
+          };
+        })(k);
+      }
+    })();
+
+    function showSlides() {
+      var i;
+      var slides = document.getElementsByClassName("mySlides");
+      var dots = document.getElementsByClassName("dot");
+      for (i = 0; i < slides.length; i++) {
+        slides[i].style.display = "none";
+      }
+      slideIndex++;
+      if (slideIndex > slides.length) { slideIndex = 1 }
+      for (i = 0; i < dots.length; i++) {
+        dots[i].className = dots[i].className.replace(" active", "");
+      }
+      slides[slideIndex - 1].style.display = "block";
+      dots[slideIndex - 1].className += " active";
+      slideTimer = setTimeout(showSlides, 3000);
+    }
+  </script>
+
+</body>
+
+</html>

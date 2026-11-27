@@ -1,141 +1,226 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-Hant">
 
 <head>
-  <link rel="stylesheet" type="text/css" rel="stylesheet" href="./css/style.css">
-  <link rel="SHORTCUT ICON" href="picture/icon.png">
-  <style style="text/css">
-    a
-    {
-      text-decoration: none;
-      font-size: 21px;
-      color: white;
-    }
-    a:hover
-    {
-      text-decoration: underline;
-      font-size: 21px;
-      color: white;
-    }
-  </style>
-  <script src="./js/nav.js"></script>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="SHORTCUT ICON" href="./picture/icon.png">
+	<title>TKU ICLab</title>
+
+	<!-- 首頁：實驗室介紹（大小人形共用，不連機器人）。舊版首頁在 lite/index.html。
+	     內容在下面的 window.HURO_INDEX；外觀 ./design_common/index.css，行為 ./design_common/index.js -->
+	<link rel="stylesheet" type="text/css" href="./css/style.css">
+	<link rel="stylesheet" type="text/css" href="./design_common/base.css">
+	<link rel="stylesheet" type="text/css" href="./design_common/framer.css">
+	<link rel="stylesheet" type="text/css" href="./design_common/palettes.css">
+	<!-- 色調：要在頁面畫出來之前套用，所以同步載入 -->
+	<script src="./design_common/palette.js"></script>
+	<link rel="stylesheet" type="text/css" href="./design_common/motion.css">
+	<link rel="stylesheet" type="text/css" href="./design_common/index.css">
+	<!-- Inter 字體；離線時會自動退回系統字體 -->
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+	<script src="./design_common/motion.js" defer></script>
+	<script src="./js/nav.js" data-style="framer"></script>
 </head>
 
-<body>
+<body class="ix">
+	<!-- ================================================================
+	     首頁內容：要改文字、照片、比賽項目、獲獎紀錄都改這一段。
+	     照片放 resources/TKU_ICLab/web/（建議寬 1600、約 250KB），影片填 YouTube 的 ID。
+	     ================================================================ -->
+	<script>
+	window.HURO_INDEX = {
+		title: 'TKU ICLab',
+		eyebrow: '淡江大學 智慧控制實驗室 · Intelligent Control Laboratory',
+		lead: '人形機器人團隊。參加 FIRA RoboWorld Cup 的 HuroCup。<br>主要開發小人型（Kid Size）與大人型（Adult Size）。',
+		hero: ['photo8', 'fira2026_26', 'fira2026_71', 'fira2026_185', 'fira2026_222', 'fira2026_250'],   // 頁首輪播（resources/TKU_ICLab/web/ 的檔名；fira2026_<秒>.jpg 是從比賽影片截的畫面）
+		// 比賽影片（放在 resources/TKU_ICLab/web/）。各項目的 clips 是這支影片裡的片段：[標籤, 開始秒, 結束秒]，
+		// 縮圖放 web/clips/<項目key>-<第幾段>.jpg（從 0 開始）
+		fira: { video: '2026FIRA.mp4', title: '2026 FIRA RoboWorld Cup · 加拿大 多倫多' },
+		// 目前的機器人。height / weight 留空就不顯示；specs：[項目, 內容, (可選) 細項清單]；
+		// photo 留空會顯示「照片之後補」
+		robots: [
+			{ size: 'Kid Size', zh: '小人型', name: '小白 / 小黑', photo: './resources/TKU_ICLab/web/robot_kid.png',
+			  height: '58.7 cm', weight: '5.5 kg',      // 身高：URDF 站姿（關節全 0）腳底到頭頂
+			  specs: [
+				['自由度', '23', ['頭 2', '手 8', '腰 1', '腳 12']],
+				['馬達', '', ['XM430-W350 × 2', 'XM430-W210 × 11', 'XM540-W270 × 10']],
+				['主機', 'NVIDIA Jetson Orin NX'],
+				['相機', 'Logitech C930'],
+				['IMU', 'SparkFun 9DoF IMU'],
+				['電源', '16V × 2'],
+				['軟體', 'ROS 2 Humble · Ubuntu 22.04']
+			  ] },
+			{ size: 'Adult Size', zh: '大人型', name: '吐溫', photo: './picture/robot_front.png',
+			  height: '136 cm', weight: '',             // 重量還沒量，留空就不顯示
+			  specs: [
+				['自由度', '30', ['頭 3', '手 14', '腰 1', '腳 12']],
+				['馬達', '', ['XM430-W210 × 3', 'XM540-W270 × 15', 'H42-20-S300-R × 8', 'H54-100-S500-R × 4']],
+				['手掌', 'Linker Hand O6 × 2'],
+				['主機', 'NVIDIA Jetson AGX Orin'],
+				['相機', 'ZED X Mini Wide POL'],
+				['IMU', 'Xsens MTi-620'],
+				['電源', '', ['上半身 16V × 2 + 24V × 1', '下半身 24V × 3']],
+				['軟體', 'ROS 2 Humble · Ubuntu 22.04']
+			  ] }
+		],
+		// 獲獎紀錄：只列有奪冠的年份（未得獎、未參賽、停辦都不寫）。新的一年加一行即可，順序不拘，頁面會由新到舊排
+		awards: [
+			{ year: 2026, kid: true, adult: true },
+			{ year: 2025, kid: true },
+			{ year: 2024, kid: true },
+			{ year: 2023, kid: true, adult: true },
+			{ year: 2022, kid: true },
+			{ year: 2019, kid: true },
+			{ year: 2016, kid: true },
+			{ year: 2015, kid: true },
+			{ year: 2014, kid: true },
+			{ year: 2012, kid: true },
+			{ year: 2011, kid: true },
+			{ year: 2010, kid: true },
+			{ year: 2009, kid: true },
+			{ year: 2008, kid: true },
+			{ year: 2007, kid: true }
+		],
+		// 比賽項目：第一個（team）自己一行。code 是策略資料夾名稱（沒有就留空），
+		// photos 填檔名（不含 .jpg）；要另外放 YouTube 影片可加 video: 'YouTube ID'、poster: 封面檔名
+		events: [
+			{ key: 'team', name: 'Team', zh: '團隊',
+			  desc: '我們是淡江大學智慧控制實驗室的人形機器人團隊。機器人從走路、看東西到完成比賽任務，都是團隊自己寫程式、自己調整出來的。我們同時有小人型和大人型兩種尺寸的機器人，每年帶著它們出國參加 FIRA HuroCup。從 2007 年起至2026年，拿過 15 次冠軍。',
+			  clips: [['全部', 0, 347]], photos: ['photo8', 'fira2026_9', 'fira2026_13', 'fira2026_26', 'fira2026_71', 'fira2026_118', 'fira2026_185', 'fira2026_222', 'fira2026_250'] },
+			{ key: 'ar',   code: 'ar',  name: 'Archery',        zh: '射箭',   desc: '機器人要拉弓，把箭射向會移動的標靶，射得越靠近靶心分數越高。', clips: [['大人型', 58.7, 83.6], ['小人型', 83.6, 93.8]], photos: ['fira2026_71', 'fira2026_63', 'fira2026_86', 'fira2026_90'] },
+			{ key: 'bb',   code: 'bb',  name: 'Basketball',     zh: '籃球',   desc: '機器人要自己找到球、撿起來，走到籃框前投籃。投籃的位置離籃框越遠，分數越高。', clips: [['大人型', 18, 39.5], ['小人型', 39.5, 58.7]], photos: ['fira2026_26', 'fira2026_33', 'fira2026_44', 'fira2026_52'] },
+			{ key: 'mar',  code: 'mar', name: 'Marathon',       zh: '馬拉松', desc: '機器人要看著地上的方向標記自己判斷怎麼走，走完一條很長的賽道。比的是誰走得遠、走得快。', clips: [['大人型', 238, 292.2], ['小人型', 292.2, 344]], photos: ['fira2026_250', 'fira2026_285', 'fira2026_310', 'fira2026_330'] },
+			{ key: 'obs',  code: 'obs', name: 'Obstacle Run',   zh: '避障', desc: '場地上有許多障礙物，機器人要自己繞過去。遇到低矮的門要趴下爬過去，看誰最快到終點。', clips: [['大人型', 154, 172], ['小人型', 172, 214]], photos: ['fira2026_158', 'fira2026_168', 'fira2026_185', 'fira2026_205'] },
+			{ key: 'pk',   code: 'pk / us', name: 'Penalty Kick / United Soccer', zh: '罰球 / 足球', desc: '罰球是機器人要把球踢進有守門員的球門。聯合足球則是不同隊伍的機器人臨時組成一隊，彼此溝通、合作踢一場比賽。', clips: [['小人型 US', 144.2, 154]], photos: ['fira2026_147', 'fira2026_151'] },
+			{ key: 'sr',   code: 'sr',  name: 'Spartan Race',   zh: '斯巴達', desc: '機器人要連續通過爬上、走下階梯等關卡，考驗在高低不平的地面上走得穩不穩。', clips: [['大人型', 105, 137.8], ['小人型', 137.8, 144.2]], photos: ['fira2026_118', 'fira2026_110', 'fira2026_140'] },
+			{ key: 'sp',   code: 'sp',  name: 'Sprint',         zh: '短跑',   desc: '機器人往前走到終點，再倒退走回起點，比誰的總時間最短。', clips: [['大人型', 214, 238]], photos: ['fira2026_222', 'fira2026_232'] },
+			{ key: 'wl',   code: 'wl',  name: 'Weightlifting',  zh: '舉重',   desc: '機器人要把槓鈴拿起來，走一段路後把槓鈴舉過頭，再走到終點。槓鈴越重，分數越高。', photos: [] },
+			{ key: 'drc',  code: '',    name: 'Mini-DRC / Teleoperation United', zh: '遙控', desc: '模擬災害救援，機器人要完成開門、轉閥門等任務，可以由機器人自己完成，也可以由人遠端操控。', photos: [] },
+			{ key: 'rc',   code: 'rc',  name: 'Rock Climbing',  zh: '攀岩',   desc: '機器人要像人一樣用手腳抓住岩牆上的岩點，一步一步往上爬，爬得越高分數越高。', clips: [['小人型', 93.8, 105]], photos: ['fira2026_97', 'fira2026_102'] }
+		]
+	};
+	</script>
 
-  <!-- NAV BAR -->
-  <ul id="mainnav"></ul>
-  <br />
+	<ul id="mainnav"></ul>
 
-  <div>
-    <!-- Slide Show -->
-    <div class="slideshow-container">
+	<!-- ===================== 頁首：照片輪播 + 標題 ===================== -->
+	<header class="ix-hero">
+		<div class="ix-hero-bg" aria-hidden="true"></div>
+		<div class="ix-hero-shade" aria-hidden="true"></div>
+		<div class="ix-wrap ix-hero-in">
+			<div id="page-header">
+				<div>
+					<span class="eyebrow" id="ix-eyebrow"></span>
+					<h1 id="page-title"><span class="title-text" id="ix-title"></span></h1>
+					<p class="ix-lead" id="ix-lead"></p>
+					<div class="ix-hero-stats" id="ix-hero-stats"></div>
+					<nav class="ix-jump">
+						<a href="#console" data-open-console>控制台</a>
+						<a href="#events">比賽項目</a>
+						<a href="#robots">機器人</a>
+						<a href="#links">相關連結</a>
+						<a href="#awards">獲獎紀錄</a>
+					</nav>
+				</div>
+			</div>
+		</div>
+	</header>
 
-      <div class="mySlides fade">
-        <img class="indexImages" src="./resources/TKU_ICLab/0811_180812_0001.jpg" style="width:100%">
-      </div>
+	<main class="ix-wrap">
+		<!-- ===================== 控制台（折疊）：只是跳轉到各控制網頁，不連機器人 ===================== -->
+		<section id="console" class="ix-section">
+			<details class="ix-console" id="ix-console">
+				<summary>
+					<span class="ix-console-title">控制台</span>
+					<span class="ix-console-hint">開啟各控制網頁：Walking、Motion、ImageProcess、Hand、Arm、Tools</span>
+					<i aria-hidden="true"></i>
+				</summary>
+				<!-- 內容由 index.js 依 js/nav.js 的選單產生 -->
+				<div class="ix-console-body" id="ix-console-body"></div>
+			</details>
+		</section>
 
-      <div class="mySlides fade">
-        <img class="indexImages" src="./resources/TKU_ICLab/photo2.JPG" style="width:100%">
-      </div>
+		<!-- ===================== 比賽項目：左邊說明，右邊影片 / 照片 ===================== -->
+		<section id="events" class="ix-section">
+			<div class="ix-section-head">
+				<h2>比賽項目</h2>
+				<span class="ix-section-hint" id="ix-fira-title">FIRA RoboWorld Cup · HuroCup</span>
+			</div>
+			<div class="ix-about">
+				<div class="ix-about-text m-rise">
+					<div class="ix-events" id="ix-events" role="tablist"></div>
+					<div class="ix-event-body">
+						<div class="ix-event-title"><b id="ix-ev-name"></b><span id="ix-ev-zh"></span></div>
+						<p id="ix-ev-desc"></p>
+					</div>
+				</div>
+				<div class="ix-media m-rise">
+					<div class="ix-stage" id="ix-stage"></div>
+					<div class="ix-thumbs" id="ix-thumbs"></div>
+				</div>
+			</div>
+		</section>
 
-      <div class="mySlides fade">
-        <img class="indexImages" src="./resources/TKU_ICLab/photo3.JPG" style="width:100%">
-      </div>
+		<!-- ===================== 機器人 ===================== -->
+		<section id="robots" class="ix-section">
+			<div class="ix-section-head">
+				<h2>機器人</h2>
+			</div>
+			<div class="ix-robots" id="ix-robots"></div>
+		</section>
 
-      <div class="mySlides fade">
-        <img class="indexImages" src="./resources/TKU_ICLab/photo4.JPG" style="width:100%">
-      </div>
+		<!-- ===================== 相關連結 ===================== -->
+		<section id="links" class="ix-section">
+			<div class="ix-section-head">
+				<h2>相關連結</h2>
+				<span class="ix-section-hint">GitHub · tkuiclabwhite</span>
+			</div>
+			<div class="ix-links m-rise">
+				<a href="https://tkuiclabwhite.github.io/TKU-ICLAB-ROS2-API/" target="_blank"><b>API 文件網站</b><span>策略可用的函式（需要網路）</span></a>
+				<a href="https://github.com/tkuiclabwhite/TKU-ICLAB-ROS2-API" target="_blank"><b>TKU-ICLAB-ROS2-API</b><span>API 文件的 repo</span></a>
+				<a href="https://github.com/tkuiclabwhite/ros2_adult" target="_blank"><b>ros2_adult</b><span>大人型</span></a>
+				<a href="https://github.com/tkuiclabwhite/ros2_kid" target="_blank"><b>ros2_kid</b><span>小人型</span></a>
+				<a href="https://github.com/tkuiclabwhite/nstc" target="_blank"><b>nstc</b><span>國科會計畫</span></a>
+				<a href="https://github.com/tkuiclabwhite/nstc-sp3-docs" target="_blank"><b>nstc-sp3-docs</b><span>國科會文件填寫工具包</span></a>
+			</div>
+			<details class="ix-old-repos">
+				<summary><span>舊版 repo</span><small>TKUICLab-humanoid · 9 個</small><i aria-hidden="true"></i></summary>
+				<div>
+					<a href="https://github.com/TKUICLab-humanoid" target="_blank">TKUICLab-humanoid</a>
+					<a href="https://github.com/TKUICLab-humanoid/kidsize_gz" target="_blank">kidsize_gz</a>
+					<a href="https://github.com/TKUICLab-humanoid/AR" target="_blank">AR</a>
+					<a href="https://github.com/TKUICLab-humanoid/BB" target="_blank">BB</a>
+					<a href="https://github.com/TKUICLab-humanoid/MAR" target="_blank">MAR</a>
+					<a href="https://github.com/TKUICLab-humanoid/OBS" target="_blank">OBS</a>
+					<a href="https://github.com/TKUICLab-humanoid/SP" target="_blank">SP</a>
+					<a href="https://github.com/TKUICLab-humanoid/SR" target="_blank">SR</a>
+					<a href="https://github.com/TKUICLab-humanoid/WL" target="_blank">WL</a>
+				</div>
+			</details>
+		</section>
 
-      <div class="mySlides fade">
-        <img class="indexImages" src="./resources/TKU_ICLab/photo5.JPG" style="width:100%">
-      </div>
+		<!-- ===================== 獲獎紀錄 ===================== -->
+		<section id="awards" class="ix-section">
+			<div class="ix-section-head">
+				<h2>獲獎紀錄</h2>
+			</div>
+			<div class="ix-awards m-rise">
+				<div class="ix-award-stats" id="ix-award-stats"></div>
+				<div class="ix-award-years" id="ix-award-years"></div>
+			</div>
+		</section>
 
-      <div class="mySlides fade">
-        <img class="indexImages" src="./resources/TKU_ICLab/photo6.JPG" style="width:100%">
-      </div>
+		<footer class="ix-foot">
+			<span>TKU ICLab · Intelligent Control Laboratory</span>
+			<a href="./lite/index.html">舊版首頁（Lite）</a>
+		</footer>
+	</main>
 
-      <div class="mySlides fade">
-        <img class="indexImages" src="./resources/TKU_ICLab/photo7.JPG" style="width:100%">
-      </div>
+	<div id="ix-lightbox" class="ix-lightbox" hidden><img alt=""></div>
 
-    </div>
-    <br>
-
-    <div style="text-align:center">
-      <span class="dot"></span>
-      <span class="dot"></span>
-      <span class="dot"></span>
-      <span class="dot"></span>
-      <span class="dot"></span>
-      <span class="dot"></span>
-      <span class="dot"></span>
-    </div>
-  </div>
-  <br />
-  <hr style="margin:0px; padding: 0.5px; border-top:1px white solid;" />
-  <section class="desc" style="float: left; width: 50%; padding: 5px; margin-top: 20px;">
-    <h2 style="color: white; text-align: center; font-size: 27px; text-decoration: underline; margin-top: 0px;">About ICLab GitHub</h2>
-    <p style="font-size: 21px; color: white; margin: 4%;">
-      TKUICLab-humanoid&nbsp;:&nbsp;
-      <a href="https://github.com/TKUICLab-humanoid" target="_blank">https://github.com/TKUICLab-humanoid</a>
-      </br>
-      kidsize_gz&nbsp;:&nbsp;
-      <a href="https://github.com/TKUICLab-humanoid/kidsize_gz" target="_blank">https://github.com/TKUICLab-humanoid/kidsize_gz</a>
-      </br>
-      </br>
-      AR&nbsp;:&nbsp;
-      <a href="https://github.com/TKUICLab-humanoid/AR" target="_blank">https://github.com/TKUICLab-humanoid/AR</a>
-      </br>
-      BB&nbsp;:&nbsp;
-      <a href="https://github.com/TKUICLab-humanoid/BB" target="_blank">https://github.com/TKUICLab-humanoid/BB</a>
-      </br>
-      MAR&nbsp;:&nbsp;
-      <a href="https://github.com/TKUICLab-humanoid/MAR" target="_blank">https://github.com/TKUICLab-humanoid/MAR</a>
-      </br>
-      OBS&nbsp;:&nbsp;
-      <a href="https://github.com/TKUICLab-humanoid/OBS" target="_blank">https://github.com/TKUICLab-humanoid/OBS</a>
-      </br>
-      SP&nbsp;:&nbsp;
-      <a href="https://github.com/TKUICLab-humanoid/SP" target="_blank">https://github.com/TKUICLab-humanoid/SP</a>
-      </br>
-      SR&nbsp;:&nbsp;
-      <a href="https://github.com/TKUICLab-humanoid/SR" target="_blank">https://github.com/TKUICLab-humanoid/SR</a>
-      </br>
-      WL&nbsp;:&nbsp;
-      <a href="https://github.com/TKUICLab-humanoid/WL" target="_blank">https://github.com/TKUICLab-humanoid/WL</a>
-    </p>
-  </section>
-  </div>
-  <section align="center" style="padding: 5px; margin-top: 20px;">
-    <h2 style="color: white; text-align: center; font-size: 27px; text-decoration: underline; margin-top: 0px;">Video
-      Introduction</h2>
-    <iframe width="640px" height="360px" src="https://www.youtube.com/embed/U52KjAVZMio" frameborder="0" allow="autoplay;encrypted-media"></iframe>
-  </section>
-  
-
-  <script>
-    var slideIndex = 0;
-    showSlides();
-
-    function showSlides() {
-      var i;
-      var slides = document.getElementsByClassName("mySlides");
-      var dots = document.getElementsByClassName("dot");
-      for (i = 0; i < slides.length; i++) {
-        slides[i].style.display = "none";
-      }
-      slideIndex++;
-      if (slideIndex > slides.length) { slideIndex = 1 }
-      for (i = 0; i < dots.length; i++) {
-        dots[i].className = dots[i].className.replace(" active", "");
-      }
-      slides[slideIndex - 1].style.display = "block";
-      dots[slideIndex - 1].className += " active";
-      setTimeout(showSlides, 3000);
-    }
-  </script>
-
+	<script src="./design_common/index.js"></script>
 </body>
 
 </html>

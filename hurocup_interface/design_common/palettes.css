@@ -1,0 +1,387 @@
+/* =============================================================================
+   design_common/palettes.css — 色調變化（疊在主題變數之上）
+   -----------------------------------------------------------------------------
+   用法：<html data-palette="aurora">（palette.js 會依網址 ?palette= 或上次的選擇自動設定）
+   沒設定 data-palette 時就是主題原本的配色。
+
+   每組只換「強調色 + 背景光暈 + 標題漸層」，扭力狀態的綠 / 紅不動，
+   避免換色調後看錯開關。所以這裡刻意沒有綠色系、紅色系的強調色。
+
+   選擇器 :root[data-palette=…] 權重比主題檔的 :root 高，載入順序不影響。
+   ========================================================================== */
+
+/* 極光：青綠 + 靛紫 */
+:root[data-palette="aurora"] {
+    --bg: #07090c;
+    --accent: #8b7cff;
+    --accent-soft: rgba(139, 124, 255, 0.18);
+    --accent-fg: #ffffff;
+    --grad-1: #2dd4bf;
+    --grad-2: #818cf8;
+    --grad-3: #c084fc;
+    --m-flash: rgba(139, 124, 255, 0.26);
+}
+
+/* 夕陽：橘 + 珊瑚 + 洋紅 */
+:root[data-palette="sunset"] {
+    --bg: #0b0807;
+    --accent: #ff8a3d;
+    --accent-soft: rgba(255, 138, 61, 0.18);
+    --accent-fg: #1a0a00;
+    --warn: #ffc533;
+    --grad-1: #ffb347;
+    --grad-2: #ff5e62;
+    --grad-3: #d44df0;
+    --m-flash: rgba(255, 138, 61, 0.26);
+}
+
+/* 霓虹：青 + 桃紅（向原本介面的 #03e9f4 致敬） */
+:root[data-palette="cyber"] {
+    --bg: #05070a;
+    --accent: #03e9f4;
+    --accent-soft: rgba(3, 233, 244, 0.16);
+    --accent-fg: #001a1c;
+    --grad-1: #03e9f4;
+    --grad-2: #7c3aed;
+    --grad-3: #ff2bd6;
+    --m-flash: rgba(3, 233, 244, 0.24);
+}
+
+/* 深海：藍 + 青，連卡片都帶一點藍 */
+:root[data-palette="ocean"] {
+    --bg: #060a12;
+    --surface: #0d131d;
+    --surface-2: #131b27;
+    --surface-3: #1b2533;
+    --hairline: #1e2938;
+    --hairline-strong: #2c3a4e;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.18);
+    --accent-fg: #ffffff;
+    --grad-1: #60a5fa;
+    --grad-2: #22d3ee;
+    --grad-3: #818cf8;
+    --m-flash: rgba(59, 130, 246, 0.26);
+    --nav-bg: rgba(6, 10, 18, 0.8);
+}
+
+/* 香檳金：金 + 琥珀，低調奢華 */
+:root[data-palette="gold"] {
+    --bg: #0a0907;
+    --surface: #14120e;
+    --surface-2: #1c1914;
+    --surface-3: #26221b;
+    --hairline: #29251d;
+    --hairline-strong: #3d372b;
+    --accent: #e8b44a;
+    --accent-soft: rgba(232, 180, 74, 0.16);
+    --accent-fg: #1a1200;
+    --grad-1: #fde68a;
+    --grad-2: #f59e0b;
+    --grad-3: #fb7185;
+    --m-flash: rgba(232, 180, 74, 0.24);
+    --nav-bg: rgba(10, 9, 7, 0.8);
+}
+
+/* 薰衣草：淡紫 + 粉紫，柔和 */
+:root[data-palette="lavender"] {
+    --bg: #0a0910;
+    --surface: #131119;
+    --surface-2: #1a1722;
+    --surface-3: #24202e;
+    --hairline: #26222f;
+    --hairline-strong: #3a3447;
+    --accent: #b794f6;
+    --accent-soft: rgba(183, 148, 246, 0.18);
+    --accent-fg: #160a2a;
+    --grad-1: #e9d5ff;
+    --grad-2: #b794f6;
+    --grad-3: #f0abfc;
+    --m-flash: rgba(183, 148, 246, 0.26);
+    --nav-bg: rgba(10, 9, 16, 0.8);
+}
+
+/* 冰川：淡藍 + 冷灰，乾淨清爽 */
+:root[data-palette="glacier"] {
+    --bg: #070b0e;
+    --surface: #0f1418;
+    --surface-2: #151b21;
+    --surface-3: #1d252c;
+    --hairline: #1f282f;
+    --hairline-strong: #2e3a44;
+    --text-muted: #8fa1ad;
+    --accent: #7dd3fc;
+    --accent-soft: rgba(125, 211, 252, 0.16);
+    --accent-fg: #04121a;
+    --grad-1: #e0f2fe;
+    --grad-2: #7dd3fc;
+    --grad-3: #a5b4fc;
+    --m-flash: rgba(125, 211, 252, 0.24);
+    --nav-bg: rgba(7, 11, 14, 0.8);
+}
+
+/* 午夜靛藍：整頁帶深靛藍色調 */
+:root[data-palette="indigo"] {
+    --bg: #08081a;
+    --surface: #10102a;
+    --surface-2: #161636;
+    --surface-3: #1e1e44;
+    --hairline: #23234a;
+    --hairline-strong: #34346a;
+    --text-muted: #9a9ac4;
+    --accent: #818cf8;
+    --accent-soft: rgba(129, 140, 248, 0.20);
+    --accent-fg: #ffffff;
+    --grad-1: #a5b4fc;
+    --grad-2: #6366f1;
+    --grad-3: #c4b5fd;
+    --m-flash: rgba(129, 140, 248, 0.28);
+    --nav-bg: rgba(8, 8, 26, 0.82);
+}
+
+/* 電光：亮黃 + 藍，高對比、有能量感 */
+:root[data-palette="electric"] {
+    --bg: #08080a;
+    --accent: #facc15;
+    --accent-soft: rgba(250, 204, 21, 0.15);
+    --accent-fg: #1a1400;
+    --warn: #fb923c;
+    --grad-1: #fef08a;
+    --grad-2: #facc15;
+    --grad-3: #60a5fa;
+    --m-flash: rgba(250, 204, 21, 0.22);
+}
+
+/* 莓果：桃紫 + 紫 */
+:root[data-palette="berry"] {
+    --bg: #0c070c;
+    --surface: #160f16;
+    --surface-2: #1e151e;
+    --surface-3: #2a1e2a;
+    --hairline: #2c202c;
+    --hairline-strong: #433043;
+    --accent: #d946ef;
+    --accent-soft: rgba(217, 70, 239, 0.18);
+    --accent-fg: #ffffff;
+    --grad-1: #f0abfc;
+    --grad-2: #d946ef;
+    --grad-3: #8b5cf6;
+    --m-flash: rgba(217, 70, 239, 0.26);
+    --nav-bg: rgba(12, 7, 12, 0.8);
+}
+
+/* 琥珀終端：老式終端機的琥珀色，連字體都換成等寬 */
+:root[data-palette="terminal"] {
+    --bg: #0a0804;
+    --surface: #12100a;
+    --surface-2: #1a160e;
+    --surface-3: #241e13;
+    --hairline: #2a2416;
+    --hairline-strong: #3e3520;
+    --text: #fff3d6;
+    --text-body: #e8d5a8;
+    --text-muted: #a08a5c;
+    --text-faint: #5e5236;
+    --accent: #ffb000;
+    --accent-soft: rgba(255, 176, 0, 0.15);
+    --accent-fg: #1a1100;
+    --warn: #ff7a00;
+    --grad-1: #ffe08a;
+    --grad-2: #ffb000;
+    --grad-3: #ff7a00;
+    --m-flash: rgba(255, 176, 0, 0.24);
+    --nav-bg: rgba(10, 8, 4, 0.82);
+    --font-ui: ui-monospace, 'SF Mono', Menlo, Consolas, 'Microsoft JhengHei', monospace;
+    --font-display: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --title-tracking: -1px;
+}
+
+/* 極簡黑白：沒有彩色，只剩扭力的綠 / 紅 */
+:root[data-palette="mono"] {
+    --accent: #ffffff;
+    --accent-soft: rgba(255, 255, 255, 0.12);
+    --accent-fg: #000000;
+    --grad-1: #ffffff;
+    --grad-2: #8a8a8a;
+    --grad-3: #ffffff;
+    --m-flash: rgba(255, 255, 255, 0.18);
+}
+
+/* =============================================================================
+   連線狀態色調（自動，不能手動選）
+   status.js 會在 <html> 標上 conn-offline / conn-connecting / conn-online / conn-lost，
+   整頁的色調跟著換，一眼就看得出現在的連線狀態：
+     已連線      → 深海藍
+     連線中斷    → 紅
+     未連線 / 連線中 → 黑白灰
+   放在上面各色調之後（同權重、後面的贏）、淺色模式之前（淺色模式要能蓋掉底色）。
+   扭力的綠 / 紅（--on / --off）不動。
+   ========================================================================== */
+/* 已連線：深海藍 */
+:root.conn-online {
+    --bg: #060a12;
+    --surface: #0d131d;
+    --surface-2: #131b27;
+    --surface-3: #1b2533;
+    --hairline: #1e2938;
+    --hairline-strong: #2c3a4e;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.18);
+    --accent-fg: #ffffff;
+    --grad-1: #60a5fa;
+    --grad-2: #22d3ee;
+    --grad-3: #818cf8;
+    --m-flash: rgba(59, 130, 246, 0.26);
+    --nav-bg: rgba(6, 10, 18, 0.8);
+}
+/* 連線中斷：紅 */
+:root.conn-lost {
+    --bg: #0e0607;
+    --surface: #180d0e;
+    --surface-2: #211213;
+    --surface-3: #2c1719;
+    --hairline: #301a1c;
+    --hairline-strong: #4a2629;
+    --accent: #ef4444;
+    --accent-soft: rgba(239, 68, 68, 0.18);
+    --accent-fg: #ffffff;
+    --grad-1: #fca5a5;
+    --grad-2: #ef4444;
+    --grad-3: #b91c1c;
+    --m-glow-mix: 52%;
+    --m-flash: rgba(239, 68, 68, 0.26);
+    --nav-bg: rgba(14, 6, 7, 0.82);
+}
+/* 未連線 / 連線中：黑白灰 */
+:root.conn-offline,
+:root.conn-connecting {
+    --accent: #e5e5e5;
+    --accent-soft: rgba(255, 255, 255, 0.12);
+    --accent-fg: #000000;
+    --grad-1: #ffffff;
+    --grad-2: #8a8a8a;
+    --grad-3: #d4d4d4;
+    --m-glow-mix: 22%;
+    --m-flash: rgba(255, 255, 255, 0.18);
+}
+
+/* =============================================================================
+   頁首右側的外觀開關（palette.js 產生 #pal-wrap：淺色、效能）
+   ========================================================================== */
+#pal-wrap {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;          /* 推到頁首最右邊 */
+    margin-bottom: 4px;
+}
+.pal-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px 5px 7px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+    border-radius: var(--r-chip);
+}
+.pal-toggle:hover:not(:disabled) { color: var(--text); background: var(--surface-2); }
+/* 小開關：軌道 + 圓鈕 */
+.pal-toggle i {
+    position: relative;
+    width: 24px;
+    height: 14px;
+    border-radius: 7px;
+    background: var(--surface-3);
+    box-shadow: inset 0 0 0 1px var(--hairline-strong);
+}
+.pal-toggle i::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text-muted);
+}
+.pal-toggle[aria-pressed="true"] { color: var(--text); }
+.pal-toggle[aria-pressed="true"] i { background: var(--accent); box-shadow: none; }
+.pal-toggle[aria-pressed="true"] i::after { left: 12px; background: var(--accent-fg, #fff); }
+@media (prefers-reduced-motion: no-preference) {
+    .pal-toggle i, .pal-toggle i::after { transition: left 220ms var(--m-ease-spring, ease-out), background-color 200ms ease; }
+}
+
+/* =============================================================================
+   淺色模式（<html data-mode="light">）
+   比賽場地通常很亮，深色畫面反而看不清楚時用。
+   放在所有色調之後：底色、文字一律換成淺色系；
+   各色調的強調色換成較深的版本（亮色在白底上看不清楚）。
+   ========================================================================== */
+:root[data-mode="light"] {
+    /* 底色帶一點色調（不是純白），光暈用較淡的濃度 */
+    --bg: color-mix(in srgb, var(--grad-2, var(--accent)) 8%, #f5f5f7);
+    --m-glow-mix: 30%;
+    --panel-opacity: 68%;
+    /* 標題漸層：淺色主色（金、薰衣草、冰川…）在淺底上看不見，壓深一點 */
+    --title-grad-1: color-mix(in srgb, var(--grad-1) 62%, #1d1530);
+    --title-grad-2: color-mix(in srgb, var(--grad-2) 78%, #1d1530);
+    --title-grad-3: color-mix(in srgb, var(--grad-3) 78%, #1d1530);
+    --surface: #ffffff;
+    --surface-2: #f3f3f6;
+    --surface-3: #e9e9ee;
+    --hairline: #e2e2e8;
+    --hairline-strong: #cdcdd5;
+    --text: #111114;
+    --text-body: #3a3a42;
+    --text-muted: #6c6c76;
+    --text-faint: #a9a9b2;
+    --on: #16a34a;
+    --on-soft: rgba(22, 163, 74, 0.12);
+    --off: #e11d48;
+    --off-soft: rgba(225, 29, 72, 0.10);
+    --warn: #c2410c;
+    --primary-bg: #111114;
+    --primary-fg: #ffffff;
+    --primary-hover: #2c2c31;
+    --btn-bg: #ececf1;
+    --btn-hover: #e1e1e7;
+    --btn-fg: #111114;
+    --nav-bg: rgba(255, 255, 255, 0.8);
+    --title-base: #111114;
+    --accent: #0071e3;
+    --accent-soft: rgba(0, 113, 227, 0.12);
+    --accent-fg: #ffffff;
+    --font-ui: 'Inter', -apple-system, system-ui, 'Segoe UI', 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+    --font-display: 'Inter', -apple-system, system-ui, sans-serif;
+    color-scheme: light;
+}
+:root[data-mode="light"][data-palette="aurora"]   { --accent: #6d5dfc; --accent-soft: rgba(109, 93, 252, 0.12); }
+:root[data-mode="light"][data-palette="sunset"]   { --accent: #ea580c; --accent-soft: rgba(234, 88, 12, 0.12); --accent-fg: #fff; }
+:root[data-mode="light"][data-palette="cyber"]    { --accent: #0891b2; --accent-soft: rgba(8, 145, 178, 0.12); --accent-fg: #fff; }
+:root[data-mode="light"][data-palette="ocean"]    { --accent: #2563eb; --accent-soft: rgba(37, 99, 235, 0.12); }
+:root[data-mode="light"][data-palette="gold"]     { --accent: #b45309; --accent-soft: rgba(180, 83, 9, 0.12); --accent-fg: #fff; }
+:root[data-mode="light"][data-palette="lavender"] { --accent: #7c3aed; --accent-soft: rgba(124, 58, 237, 0.12); --accent-fg: #fff; }
+:root[data-mode="light"][data-palette="glacier"]  { --accent: #0284c7; --accent-soft: rgba(2, 132, 199, 0.12); --accent-fg: #fff; }
+:root[data-mode="light"][data-palette="indigo"]   { --accent: #4f46e5; --accent-soft: rgba(79, 70, 229, 0.12); }
+:root[data-mode="light"][data-palette="electric"] { --accent: #a16207; --accent-soft: rgba(161, 98, 7, 0.12); --accent-fg: #fff; }
+:root[data-mode="light"][data-palette="berry"]    { --accent: #c026d3; --accent-soft: rgba(192, 38, 211, 0.12); }
+:root[data-mode="light"][data-palette="terminal"] { --accent: #b45309; --accent-soft: rgba(180, 83, 9, 0.12); --accent-fg: #fff;
+    --font-ui: ui-monospace, 'SF Mono', Menlo, Consolas, 'Microsoft JhengHei', monospace; }
+:root[data-mode="light"][data-palette="mono"]     { --accent: #111114; --accent-soft: rgba(17, 17, 20, 0.08); --accent-fg: #fff; }
+/* 淺色模式下的連線狀態色調（強調色換深一點，白底才看得清楚）*/
+:root[data-mode="light"].conn-online { --accent: #2563eb; --accent-soft: rgba(37, 99, 235, 0.12); }
+:root[data-mode="light"].conn-lost   { --accent: #dc2626; --accent-soft: rgba(220, 38, 38, 0.12); --accent-fg: #fff; }
+:root[data-mode="light"].conn-offline,
+:root[data-mode="light"].conn-connecting { --accent: #3f3f46; --accent-soft: rgba(17, 17, 20, 0.08); --accent-fg: #fff; }
+
+/* 淺色模式的細節 */
+:root[data-mode="light"] #mainnav a.logo { box-shadow: 0 0 0 1px var(--hairline); }
+:root[data-mode="light"] .robot-photo { box-shadow: 0 0 0 1px var(--hairline); }
+:root[data-mode="light"] dialog::backdrop,
+:root[data-mode="light"] #kbd-overlay { background: rgba(20, 20, 30, 0.25); }
+:root[data-mode="light"] kbd { box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.12), 0 0 0 1px var(--hairline-strong); }
+:root[data-mode="light"] #TorqueButton.active,
+:root[data-mode="light"] .pos-motor-btn.torque-on { color: #fff; }
+:root[data-mode="light"] #TorqueButton.active::before { background: #fff; }

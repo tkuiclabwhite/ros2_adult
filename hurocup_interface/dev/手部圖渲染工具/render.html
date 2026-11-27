@@ -1,0 +1,196 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:transparent;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js"}}</script>
+</head><body>
+<pre id="geo" style="position:absolute;left:-9999px"></pre>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './three/examples/jsm/loaders/GLTFLoader.js';
+import { RoomEnvironment } from './three/examples/jsm/environments/RoomEnvironment.js';
+import { mergeVertices, toCreasedNormals } from './three/examples/jsm/utils/BufferGeometryUtils.js';
+
+
+// 夾角加權的折角法線：輸出 non-indexed geometry，每個三角形的每個角各有自己的法線
+function creasedAngleNormals(geo, crease) {
+    const pos = geo.attributes.position.array, idx = geo.index.array;
+    const nT = idx.length / 3, nV = pos.length / 3, cosC = Math.cos(crease);
+    const fn = new Float32Array(nT * 3), ang = new Float32Array(nT * 3);
+    const vt = Array.from({ length: nV }, () => []);
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3();
+    function angAt(p, q, r) { e1.subVectors(q, p).normalize(); e2.subVectors(r, p).normalize(); return Math.acos(Math.max(-1, Math.min(1, e1.dot(e2)))); }
+    for (let t = 0; t < nT; t++) {
+        const a = idx[t * 3], b = idx[t * 3 + 1], c = idx[t * 3 + 2];
+        A.fromArray(pos, a * 3); B.fromArray(pos, b * 3); C.fromArray(pos, c * 3);
+        e1.subVectors(B, A); e2.subVectors(C, A); n.crossVectors(e1, e2);
+        const len = n.length();
+        if (len > 0) n.divideScalar(len);
+        fn[t * 3] = n.x; fn[t * 3 + 1] = n.y; fn[t * 3 + 2] = n.z;
+        ang[t * 3] = angAt(A, B, C); ang[t * 3 + 1] = angAt(B, C, A); ang[t * 3 + 2] = angAt(C, A, B);
+        vt[a].push(t * 3); vt[b].push(t * 3 + 1); vt[c].push(t * 3 + 2);
+    }
+    const outP = new Float32Array(nT * 9), outN = new Float32Array(nT * 9);
+    for (let t = 0; t < nT; t++) {
+        const fx = fn[t * 3], fy = fn[t * 3 + 1], fz = fn[t * 3 + 2];
+        for (let k = 0; k < 3; k++) {
+            const v = idx[t * 3 + k];
+            let sx = 0, sy = 0, sz = 0;
+            for (const cr of vt[v]) {
+                const u = (cr / 3) | 0;
+                const gx = fn[u * 3], gy = fn[u * 3 + 1], gz = fn[u * 3 + 2];
+                if (fx * gx + fy * gy + fz * gz < cosC) continue;
+                const w = ang[cr];
+                sx += gx * w; sy += gy * w; sz += gz * w;
+            }
+            const l = Math.hypot(sx, sy, sz) || 1;
+            const o = (t * 3 + k) * 3;
+            outP[o] = pos[v * 3]; outP[o + 1] = pos[v * 3 + 1]; outP[o + 2] = pos[v * 3 + 2];
+            outN[o] = sx / l; outN[o + 1] = sy / l; outN[o + 2] = sz / l;
+        }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(outP, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(outN, 3));
+    return g;
+}
+
+const P = new URLSearchParams(location.search);
+const side = P.get('side') || 'right';
+const W = +(P.get('w') || 600), H = +(P.get('h') || 900);
+const q = JSON.parse(P.get('q') || '{}');      // 主動關節角度（弧度）
+const az = +(P.get('az') || 0), el = +(P.get('el') || 0);
+const pre = side === 'right' ? 'rh_' : 'lh_';
+const dir = 'O6/' + side + '/';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(+(P.get('ss') || 1));
+renderer.setSize(W, H);
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = +(P.get('exp') || 1.0);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(1, 0.4, 1.2); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(0.6, -0.8, 0.3); scene.add(fill);
+scene.add(new THREE.AmbientLight(0xffffff, 0.25));
+
+const xml = new DOMParser().parseFromString(await (await fetch(dir + 'linkerhand_o6_' + side + '.urdf')).text(), 'text/xml');
+const nums = (s) => (s || '0 0 0').trim().split(/\s+/).map(Number);
+const links = {}, joints = [];
+xml.querySelectorAll('robot > link').forEach((l) => { const o = new THREE.Group(); o.name = l.getAttribute('name'); links[o.name] = { node: l, obj: o }; });
+xml.querySelectorAll('robot > joint').forEach((j) => {
+    const name = j.getAttribute('name');
+    const o = j.querySelector('origin');
+    const xyz = nums(o && o.getAttribute('xyz')), rpy = nums(o && o.getAttribute('rpy'));
+    const axis = new THREE.Vector3(...nums(j.querySelector('axis') ? j.querySelector('axis').getAttribute('xyz') : '1 0 0')).normalize();
+    const mim = j.querySelector('mimic');
+    const frame = new THREE.Group();
+    frame.position.set(...xyz);
+    frame.quaternion.setFromEuler(new THREE.Euler(rpy[0], rpy[1], rpy[2], 'ZYX'));
+    const mover = new THREE.Group();
+    frame.add(mover);
+    const parent = links[j.querySelector('parent').getAttribute('link')].obj;
+    const child = links[j.querySelector('child').getAttribute('link')].obj;
+    parent.add(frame); mover.add(child);
+    joints.push({ name, axis, mover, child, mimic: mim && { joint: mim.getAttribute('joint'), k: +(mim.getAttribute('multiplier') || 1), b: +(mim.getAttribute('offset') || 0) } });
+});
+const root = links[pre + 'hand_base_link'].obj;
+scene.add(root);
+// 手指朝上（URDF 的 +z）、掌心朝相機（URDF 的 +x）
+root.rotation.x = -Math.PI / 2;      // z 往上（three 的 +y）
+const holder = new THREE.Group(); scene.remove(root); holder.add(root); scene.add(holder);
+
+function setAngles() {
+    const val = {};
+    joints.forEach((j) => { if (!j.mimic) val[j.name] = q[j.name.replace(pre, '')] || 0; });
+    joints.forEach((j) => { if (j.mimic) val[j.name] = val[j.mimic.joint] * j.mimic.k + j.mimic.b; });
+    joints.forEach((j) => { j.mover.quaternion.setFromAxisAngle(j.axis, val[j.name]); });
+}
+setAngles();
+
+const loader = new GLTFLoader();
+const silver = P.get('mat') !== 'orig';
+await Promise.all(Object.values(links).map(async ({ node, obj }) => {
+    const m = node.querySelector('visual mesh');
+    if (!m) return;
+    const g = await loader.loadAsync(dir + m.getAttribute('filename'));
+    g.scene.traverse((c) => {
+        if (!c.isMesh) return;
+        if (!c.geometry.attributes.normal || P.get('renorm') !== '0') {
+            // 模型沒有法線（CAD 匯出，很多細長三角形）：用「夾角加權 + 折角」算，
+            // 細長三角形不會造成一塊塊的斑，銳利的邊（> crease 度）保留稜角
+            let g2 = c.geometry.clone();
+            if (g2.attributes.uv) g2.deleteAttribute('uv');
+            if (g2.attributes.normal) g2.deleteAttribute('normal');
+            g2 = mergeVertices(g2, 1e-6);
+            c.geometry = creasedAngleNormals(g2, (+(P.get('crease') || 30)) * Math.PI / 180);
+        }
+        const old = c.material;
+        if (silver) {
+            c.material = new THREE.MeshStandardMaterial({
+                color: new THREE.Color(P.get('col') || '#d6d9de'), metalness: +(P.get('metal') || 0.9), roughness: +(P.get('rough') || 0.32),
+                map: P.get('usemap') === '0' ? null : (old.map || null),
+            });
+            if (c.material.map) c.material.map.colorSpace = THREE.SRGBColorSpace;
+        }
+    });
+    obj.add(g.scene);
+}));
+
+// 相機：+x 方向看過來（掌心）。three 的座標：root 轉過之後 URDF x → three x，z → three y
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
+const rad = (d) => d * Math.PI / 180;
+const camDir = new THREE.Vector3(Math.cos(rad(el)) * Math.cos(rad(az)), Math.sin(rad(el)), -Math.cos(rad(el)) * Math.sin(rad(az)));
+// root.rotation.x=-90° 把 URDF 的 y 轉到 three 的 -z，所以掌心朝 +x 不變
+cam.position.copy(camDir);
+cam.up.set(0, 1, 0);
+cam.lookAt(0, 0, 0);
+scene.updateMatrixWorld(true);
+
+// 取景：用張開時的外框（固定尺寸，讓左右手、不同姿勢同一個比例）
+const fitW = +(P.get('fitw') || 0.11), cx = +(P.get('cx') || 0), cy = +(P.get('cy') || 0.075);
+const aspect = W / H, halfW = fitW / 2, halfH = halfW / aspect;
+cam.left = -halfW; cam.right = halfW; cam.top = halfH; cam.bottom = -halfH;
+cam.updateProjectionMatrix();
+// 平移相機到中心（相機座標系）
+const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+cam.position.add(right.multiplyScalar(cx)).add(up.multiplyScalar(cy));
+cam.updateMatrixWorld(true);
+
+// 燈跟著相機：左上方主光、右下補光
+{
+    const r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), u = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+    key.position.copy(camDir).multiplyScalar(1.2).addScaledVector(u, 0.9).addScaledVector(r, -0.6);
+    fill.position.copy(camDir).multiplyScalar(0.8).addScaledVector(u, -0.5).addScaledVector(r, 0.8);
+    key.intensity = +(P.get('key') || 2.2); fill.intensity = +(P.get('fill') || 0.8);
+}
+renderer.render(scene, cam);
+
+// 關節錨點（畫面百分比）
+function proj(obj, local) {
+    const v = new THREE.Vector3(...local).applyMatrix4(obj.matrixWorld).project(cam);
+    return [+((v.x + 1) / 2 * 100).toFixed(2), +((1 - v.y) / 2 * 100).toFixed(2)];
+}
+const L = (n) => links[pre + n].obj;
+const anchors = {
+    thumb_pitch: proj(L('thumb_metacarpals'), [0, 0, 0.022]),
+    thumb_yaw: proj(L('thumb_metacarpals_base2'), [0, 0, 0]),
+    index: proj(L('index_proximal'), [0, 0, 0.018]),
+    middle: proj(L('middle_proximal'), [0, 0, 0.018]),
+    ring: proj(L('ring_proximal'), [0, 0, 0.018]),
+    pinky: proj(L('pinky_proximal'), [0, 0, 0.018]),
+};
+// 外框（找取景參數用）
+const box = new THREE.Box3().setFromObject(root);
+const corners = [];
+for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+    const v = new THREE.Vector3(x, y, z).project(cam); corners.push([(v.x + 1) / 2 * 100, (1 - v.y) / 2 * 100]);
+}
+document.getElementById('geo').textContent = JSON.stringify({ anchors, box: [box.min.toArray(), box.max.toArray()], corners });
+document.title = 'done';
+</script>
+</body></html>

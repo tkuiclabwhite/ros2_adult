@@ -3,7 +3,7 @@
 # adult
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import QoSProfile
+from rclpy.qos import QoSProfile, DurabilityPolicy
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Bool, Int16, Int16MultiArray, String
 
@@ -42,6 +42,11 @@ class MotionNode(Node):
             Int16MultiArray, '/set_torque', self.cb_torque_state, 10)
         self.torque_state_srv = self.create_service(
             TorqueState, '/package/GetTorqueState', self.cb_get_torque_state)
+        # driver_node 從馬達讀回的實際狀態（開機掃描、每次寫入後發布，latched）。
+        # 收到就整排覆蓋上面的指令快取，所以不管馬達有沒有斷過電，重開 launch 後都正確。
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.torque_hw_sub = self.create_subscription(
+            Int16MultiArray, '/torque_state', self.cb_torque_hw_state, latched)
 
         # Subscribers
         self.joint_sub = self.create_subscription(JointState, '/joint_states', self.joint_state_cb, 10)
@@ -420,6 +425,12 @@ class MotionNode(Node):
             self.torque_states = [state] * self.MOTOR_ID_MAX
         elif 1 <= motor_id <= self.MOTOR_ID_MAX:
             self.torque_states[motor_id - 1] = state
+
+    def cb_torque_hw_state(self, msg: Int16MultiArray):
+        """driver_node 讀回的實際扭力狀態，index 0 對應 ID 1。"""
+        n = min(len(msg.data), self.MOTOR_ID_MAX)
+        for i in range(n):
+            self.torque_states[i] = 1 if int(msg.data[i]) else 0
 
     def cb_get_torque_state(self, request, response):
         """回傳扭力狀態快取，供網頁開啟時初始化介面。"""

@@ -39,12 +39,12 @@ export ROS_DOMAIN_ID=77
 | `smoke_fake_shapes.py` | `fake_hands` 發的資料形狀跟實機一致（避免拿失真的假資料驗網頁） | `fake_hands` |
 | `smoke_integration.py` | `fake_hands` + `handpackage` 真閉迴路：夾持會不會停在合理位置 | 兩個都要 |
 
-另外 `hurocup_interface/check_pages.py` 檢查三個手部頁面的結構（JS 括號平衡、
+另外 `hurocup_interface/dev/check_pages.py` 檢查三個手部頁面的結構（JS 括號平衡、
 事件函式、寫死的 element id、class 有沒有 CSS、標籤平衡）。這台和機器人都沒有
 JS 引擎可用，所以那是改完頁面後唯一能做的自動檢查：
 
 ```bash
-python3 hurocup_interface/check_pages.py
+python3 hurocup_interface/dev/check_pages.py
 ```
 
 `fake_hands.py` 不是測試，是假的 linker_hand_sdk —— 沒有硬體時用它把三個網頁

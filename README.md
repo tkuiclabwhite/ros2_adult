@@ -87,14 +87,14 @@ strategy → /Head_Topic ──────────────────�
   - ID 15：腰部
   - ID 16–21：左腳（HipYaw/HipRoll/HipPitch/Knee/AnklePitch/AnkleRoll，其中 16–19 為 H42 Pro）
   - ID 22–27：右腳（HipYaw/HipRoll/HipPitch/Knee/AnklePitch/AnkleRoll，其中 22–25 為 H42 Pro）
-  - ID 28–29：頭部
+  - ID 28–30：頭部（28 水平、29 垂直、30 Roll）
 
 **訂閱：**
 | Topic | Type | 說明 |
 |---|---|---|
 | `/joint_commands` | JointState | 目標位置（X 系列 0–4096 ticks；H 系列有號整數） |
 | `/set_torque` | Int16MultiArray | 開關扭力 |
-| `Head_Topic` | HeadPackage | 頭部馬達指令（ID 1=水平→28, ID 2=垂直→29） |
+| `Head_Topic` | HeadPackage | 頭部馬達指令（ID 1=水平→28, ID 2=垂直→29, ID 3=Roll→30） |
 
 **發布：**
 | Topic | Type | 說明 |
@@ -262,11 +262,13 @@ USB 相機驅動 Package，發布 `/camera1/image_raw`。
 | `sendContinuousValue(x, y, theta)` | 更新步長（不改變啟動狀態） |
 | `sendbodyAuto(1/0)` | 啟動/停止步態 |
 | `sendBodySector(sector)` | 執行固定動作（站姿等） |
-| `sendHeadMotor(ID, pos, speed)` | 控制頭部（ID 1=水平→28, ID 2=垂直→29） |
+| `sendHeadMotor(ID, pos, speed)` | 控制頭部（ID 1=水平→28, ID 2=垂直→29, ID 3=Roll→30） |
 | `set_head(pan, tilt)` | 以比例值（-1.0 ~ 1.0）控制頭部左右（pan）與上下（tilt） |
-| `sendLCWalkParameter(...)` | 發送 JSON 格式步態參數 |
+| `sendGaitParameter(...)` | 發送步態參數（等同網頁 Send Gait） |
+| `sendPostureParameter(width_size, stand_height)` | 發送站姿參數（等同網頁 Send Posture） |
 | `get_objects(color)` | 取得目前偵測到的物體列表 |
 | `drawImageFunction(...)` | 在網頁影像上畫圖形 |
+| `clearDrawImage()` | 清除網頁影像上的所有繪圖 |
 | `sendSensorReset(status)` | 觸發 IMU 歸零 |
 
 ---
@@ -422,7 +424,7 @@ def main(args=None):
 | Topic/Service | 說明 |
 |---|---|
 | `/package/Sector` (Int16) | 執行固定動作編號 |
-| `/Head_Topic` (HeadPackage) | 頭部馬達控制（映射 ID 1→28, 2→29） |
+| `/Head_Topic` (HeadPackage) | 頭部馬達控制（映射 ID 1→28, 2→29, 3→30） |
 | `/package/SingleMotorData` | 單軸相對位置控制 |
 | `/package/SingleAbsolutePosition` | 單軸絕對位置控制 |
 | `/set_torque` (Int16MultiArray) | 馬達扭力開關 |

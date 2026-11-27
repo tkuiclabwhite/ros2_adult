@@ -12,8 +12,6 @@
 .. autoattribute:: API.lm_fps_ema
 .. autoattribute:: API.label_matrix_stamp
 
-.. automethod:: API.sendWalkParameter
-
 .. automethod:: API.set_head
 
 .. automethod:: API._clamp

@@ -1,0 +1,221 @@
+/* =============================================================================
+   design_common/hand-touch.css — HandTouchInterface 頁面外觀（只用變數，各主題共用）
+   -----------------------------------------------------------------------------
+   排法跟原頁一樣（波形 / 熱力圖 / 溫度與扭矩上限，三塊由上往下），只換外觀。
+   載入順序要在頁面內嵌的 <style> 之後：內嵌寫死的顏色、邊框、寬度在這裡蓋掉。
+   圖本身（canvas 裡的深色底、線條顏色）是頁面內嵌程式畫的，不改 —— 像示波器一樣，
+   淺色主題下也維持深色圖面。
+   搭配 hand-touch-ux.js（監看中的提醒）。
+   ========================================================================== */
+
+/* 內嵌把 body 寫死 1520px、灰色背景圖 */
+body {
+    width: auto !important;
+    min-width: 1460px;
+    margin: 0;
+    padding-bottom: 40px;
+}
+
+/* ---------- 頁首 ---------- */
+#page-header {
+    width: 1440px;
+    margin: 0 auto;
+    padding: 36px 0 18px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+}
+#page-header .eyebrow {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+#page-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    font-family: var(--font-display, var(--font-ui));
+    font-size: 40px;
+    line-height: 1.05;
+    font-weight: 600;
+    letter-spacing: var(--title-tracking, -0.5px);
+    color: var(--text);
+    white-space: nowrap;
+}
+.title-mark { display: none; }
+#connected { font-size: 12px; }
+
+/* ---------- 工具列：Robot | Rate | 時間窗 | 監看 / 暫停 ---------- */
+#head.ht-toolbar {
+    width: 1440px;
+    margin: 0 auto 14px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px 10px 16px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+}
+.ht-toolbar .tb-group { display: flex; align-items: center; gap: 8px; }
+.ht-toolbar .tb-group + .tb-group { padding-left: 12px; border-left: 1px solid var(--hairline); }
+.tb-cap {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+#addressSelect { width: 210px; }
+#head button { padding: 6px 14px; }
+#ht-rate {
+    font-family: var(--font-code);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-body);
+    font-variant-numeric: tabular-nums;
+}
+#ht-win {
+    box-sizing: border-box;
+    width: 48px;
+    padding: 4px;
+    font-family: var(--font-code);
+    font-size: 13px;
+    text-align: center;
+}
+.ht-unit { font-size: 12px; color: var(--text-muted); }
+
+/* 監看 / 暫停：靠右 */
+.ht-toolbar .ht-watch-group { margin-left: auto; border-left: none !important; }
+#head .Button {
+    height: auto;
+    margin: 0;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: var(--r-btn);
+}
+/* 開始監看：主要按鈕；監看中變警告色（提醒手的控制會變慢） */
+#head #ht-watch {
+    background: var(--accent);
+    color: var(--accent-fg, #fff);
+    border: none;
+}
+#head #ht-watch.on {
+    background: color-mix(in srgb, var(--warn) 16%, transparent);
+    color: var(--warn);
+    box-shadow: inset 0 0 0 1.5px var(--warn);
+}
+#head #ht-pause.on { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); border: none; }
+.ht-watch-note {
+    font-size: 12px;
+    color: var(--warn);
+    white-space: nowrap;
+}
+.ht-watch-note[hidden] { display: none; }
+
+/* ---------- 外框：內嵌 #container 是 #333 底黑框，改成透明，三塊各自是卡片 ---------- */
+#container {
+    width: 1440px;
+    margin: 0 auto;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: var(--text);
+}
+#container section.wide.card {
+    float: none;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 0 14px;
+    padding: 14px 16px 16px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+    background: var(--surface);
+}
+.ht-card-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 10px;
+    text-align: left;
+}
+.ht-card-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    color: var(--text);
+    white-space: nowrap;
+}
+.ht-card-head table.control { margin: 0 0 0 auto; }
+
+/* ---------- 控制列 ---------- */
+table.control td { padding: 3px 6px; color: var(--text-body); }
+#container td.label { width: auto; font-size: 12px; color: var(--text-muted); }
+.ht-src { font-family: var(--font-code); font-size: 12px; color: var(--text-body); }
+.ht-note { font-size: 12px !important; color: var(--text-muted) !important; }
+#ht-dim, #ht-hmaxshow { font-family: var(--font-code); font-size: 12px; color: var(--text-body); }
+#container input.TxtS {
+    box-sizing: border-box;
+    width: 56px;
+    padding: 3px 4px;
+    font-family: var(--font-code);
+    font-size: 12px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+#container .Button {
+    height: auto;
+    margin-left: 4px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: var(--r-btn);
+}
+/* 「自動」開著：內嵌是綠底，改成主題色 */
+#container .Button.on {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: none;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+#ht-colorbar { border: none !important; border-radius: 4px; vertical-align: middle; margin-left: 6px; }
+
+/* ---------- 圖表格 ---------- */
+table.grid { margin: 0 auto; border-collapse: separate; border-spacing: 6px 4px; }
+table.grid th {
+    height: auto;
+    padding: 5px 8px;
+    background: var(--surface-2) !important;
+    border: none !important;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: var(--text-muted);
+}
+table.grid td { padding: 2px 2px 4px; }
+td.fname { font-size: 12px; letter-spacing: 0.4px; }
+
+/* canvas：內嵌是白色細框，改成髮絲線 + 圓角（圖面本身由頁面程式畫） */
+canvas.wave, canvas.heat, canvas.curve {
+    border: none !important;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px var(--hairline), 0 0 0 1px var(--hairline);
+}
+canvas.heat { border-radius: 6px; }
+
+/* 圖下面的數值 */
+.peak {
+    margin-top: 3px;
+    font-family: var(--font-code);
+    font-size: 11px !important;
+    color: var(--text-muted) !important;
+    font-variant-numeric: tabular-nums;
+}

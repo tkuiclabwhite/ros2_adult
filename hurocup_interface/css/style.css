@@ -80,6 +80,14 @@ li.dropdown:hover .dropdown-menu { display: block; }
 }
 .dropdown-menu li a:hover { background: #000080; color: #00fa9a; }
 .dropdown-menu li a.dm-active { color: #03e9f4; text-decoration: underline; }
+/* 下拉裡的分組標題（nav.js 的 { group: '...' }） */
+.dropdown-menu li.dm-group {
+    padding: 8px 20px 4px;
+    font-size: 12px;
+    color: #00fa9a;
+    letter-spacing: 1px;
+    cursor: default;
+}
 
 li {
     float: right;

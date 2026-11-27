@@ -1,0 +1,291 @@
+/* =============================================================================
+   design_common/hand-motion.css — HandMotionInterface 頁面外觀（只用變數，各主題共用）
+   -----------------------------------------------------------------------------
+   版面跟原頁一樣（原頁本來就是照 MotionControl 排的），所以外觀直接沿用
+   motion-control.css（頁首、History、左欄、CheckSum、表格、目前刻度表），
+   這支只補 HandMotion 自己有、Motion 沒有的部分，以及蓋掉內嵌 <style> / inline 的寫死顏色。
+   載入順序：內嵌 <style> → base.css → motion-control.css → 這支。
+   ========================================================================== */
+
+/* ---------- 頁首：內嵌的 .strategy-label 是 display:block（會把字擠到兩行）、
+   .strategy-box 有黑色內陰影（淺色模式很明顯） ---------- */
+.strategy-label { display: inline; margin: 0; }
+.strategy-box { box-shadow: none; min-width: 0; }
+
+/* History：內嵌的 NOW 有綠色上下框線 */
+#history-list .hp-now { border: none; }
+
+/* ---------- 狀態訊息：原本的 msg() 依結果把 #label 設成 ok / err / info ---------- */
+/* 內嵌的綠 / 紅 / 黃在淺色底看不清楚，換成主題色（不是新增的分色，原頁本來就有） */
+#label.ok   { color: var(--on); }
+#label.err  { color: var(--off); }
+#label.info { color: var(--text-muted); }
+
+/* 沒有 tku_msgs 的提示：內嵌是一大塊橘框，改成一條細的提示列（左邊一條警告色） */
+#hm-nomsgs.warnbox {
+    box-sizing: border-box;
+    margin-top: 6px;
+    padding: 6px 12px 6px 30px;
+    position: relative;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--text-body);
+    background: color-mix(in srgb, var(--warn) 8%, var(--surface));
+    border: 1px solid var(--hairline);
+    border-left: 3px solid var(--warn);
+    border-radius: 10px;
+}
+#hm-nomsgs.warnbox::before {
+    content: "!";
+    position: absolute;
+    left: 9px;
+    top: 7px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--warn);
+    color: #1a1200;
+    font: 700 10px/14px var(--font-ui);
+    text-align: center;
+}
+
+/* History：頁面每次 /hand/status 都重畫清單，motion.css 的淡入會一直重播（一直閃）。
+   先關掉，內容真的變了 hand-motion-ux.js 才加 .hp-anim 播一次 */
+#history-list > div { animation: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+    #history-list.hp-anim > div { animation: m-fade var(--m-mid, 300ms) ease-out both !important; }
+}
+
+/* ---------- 表格分頁：分段按鈕（跟 Motion 的 #list-switch 同一套） ---------- */
+.hm-tabs.seg {
+    display: inline-flex;
+    position: relative;
+    gap: 2px;
+    padding: 2px;
+    margin-top: 5px !important;   /* 比原本的 radio 列高一點，往上收，下方浮動排列才不會被擠開 */
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    border-radius: var(--r-chip);
+    background: color-mix(in srgb, var(--surface-2) 85%, transparent);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.hm-tabs .seg-item {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 12px;
+    border-radius: var(--r-chip);
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+.hm-tabs .seg-item input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+.hm-tabs .seg-item:hover { color: var(--text); }
+.hm-tabs .seg-item.on { color: var(--primary-fg); font-weight: 600; }
+.hm-tabs .seg-glider {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 0;
+    width: 0;
+    opacity: 0;
+    border-radius: var(--r-chip);
+    background: var(--primary-bg);
+    box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+}
+.hm-tabs .seg-item:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+    .hm-tabs .seg-item { transition: color 220ms ease; }
+    .hm-tabs .seg-glider { transition: transform 380ms var(--m-ease-spring, ease-out), width 380ms var(--m-ease-spring, ease-out), opacity 150ms ease; }
+    .hm-tabs .seg-glider.no-anim { transition: none; }
+}
+
+/* ---------- 表格：Stop 欄（內嵌是寫死的深橘底） ---------- */
+.box input.textbox.stopbox { color: var(--text-faint); }
+.box input.textbox.stopbox.has-stop {
+    background: color-mix(in srgb, var(--warn) 16%, transparent);
+    color: var(--warn);
+    font-weight: 600;
+}
+.box input.textbox.stopbox:hover { color: var(--text); }
+
+/* ---------- CheckSum：doCheckSum 用 inline 顏色（0 白、正淺藍、負淺橘），淺色底看不到白字 ---------- */
+.checksumsmallbox span[style*="255, 255, 255"] { color: var(--text-faint) !important; }
+.checksumsmallbox span[style*="126, 207, 255"] { color: var(--accent) !important; }
+.checksumsmallbox span[style*="255, 179, 126"] { color: var(--warn) !important; }
+
+/* ---------- 右欄：目前刻度 / Play MotionList（inline 寫死半透明灰底） ---------- */
+#rightarea > .panel {
+    padding: 14px !important;
+    margin-bottom: 14px !important;
+    background: color-mix(in srgb, var(--surface) var(--panel-opacity, 100%), transparent) !important;
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card) !important;
+}
+#rightarea > .panel > div[align="center"]:first-child,
+.hm-play-panel h {
+    display: block;
+    margin: 0 0 10px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    text-align: left;
+    color: var(--text);
+}
+.motor-group input[type=text].off { color: var(--text-faint); }
+
+/* Copy To Absolute / Copy Selected：inline 是青色 / 橘色 */
+#rightarea input.hm-copysel {
+    background: var(--btn-bg) !important;
+    color: var(--btn-fg) !important;
+    box-shadow: var(--btn-border) !important;
+}
+#rightarea input.hm-copysel:hover { background: var(--btn-hover) !important; }
+#rightarea .hm-live-panel input[type=button] { border-radius: var(--r-btn) !important; padding: 8px 6px !important; }
+
+/* Copy Selected 面板：inline 是深底橘框 */
+#hm-copypanel {
+    background: var(--surface-2) !important;
+    border: 1px solid var(--hairline) !important;
+    border-radius: 14px !important;
+    padding: 12px !important;
+}
+#hm-copypanel input[type=button] { border-radius: var(--r-btn) !important; }
+#hm-copyboxes { font-family: var(--font-code); color: var(--text-body); }
+#hm-copyboxes > div > span {             /* LEFT HAND / RIGHT HAND（inline 淺藍字） */
+    color: var(--accent) !important;
+    font-family: var(--font-ui);
+    font-size: 10px;
+    letter-spacing: 0.6px;
+}
+#hm-copyboxes label { cursor: pointer; }
+
+/* Play MotionList */
+.hm-play-panel table td { padding: 3px 6px 3px 0; color: var(--text-body); font-size: 13px; }
+.hm-play-panel input[type=button] { margin-right: 6px; }
+#hm-playstat {
+    margin-top: 10px;
+    padding: 6px 10px;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-input);
+}
+
+/* ---------- 手部圖（js/hand_figure.js 產生標籤與引線，這裡換成主題色） ---------- */
+#hm-handpic {
+    --hand-line: var(--accent);
+    --hand-chip-bg: var(--surface-2);
+    --hand-chip-fg: var(--text);
+    --hand-chip-hl-fg: var(--accent-fg, #fff);
+}
+#hm-handpic .hand-joint { font-family: var(--font-code); border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+/* 圖是銀色、透明底：淺色模式加一點陰影，不然邊緣會融進背景 */
+[data-mode="light"] #hm-handpic .hand-photo { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .18)); }
+/* 標籤 ↔ 目前刻度連動（hand-motion-ux.js 加 class） */
+.motor-group input[type=text].hm-lv-hl {
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 2px var(--accent-soft);
+    color: var(--text);
+}
+.motor-group td.hm-lv-hl { color: var(--accent); font-weight: 700; }
+
+/* 目前刻度數值變化：輸入框閃一下（跟 Motion 的馬達欄位一樣，用 motion.css 的 m-flash），
+   圖上對應的標籤也亮一下。class 由 hand-motion-ux.js 加在 td / 標籤上 */
+@media (prefers-reduced-motion: no-preference) {
+    #hm-motor-area td.hm-flash input { animation: m-flash 700ms ease-out; }
+    #hm-handpic .hand-joint.hm-chip-flash { animation: hm-chip-flash 700ms ease-out; }
+}
+@keyframes hm-chip-flash {
+    from { background: var(--accent); color: var(--accent-fg, #fff); box-shadow: 0 0 0 3px var(--accent-soft); }
+    to   { background: var(--hand-chip-bg); color: var(--hand-chip-fg); box-shadow: 0 0 0 0 transparent; }
+}
+
+/* ---------- 右欄分成兩欄：手部圖 + 目前刻度 | Play MotionList ----------
+   原本三塊疊成一長條，Play 放到旁邊（只有新版；舊版版面不變）。
+   內嵌 style 的 #rightarea 是 flex: 0 0 340px，#hm-cols 會換行 → 改成不換行、右欄變兩欄 */
+#hm-cols { flex-wrap: nowrap; }
+#hm-cols > #rightarea {
+    flex: 0 0 auto;
+    width: auto;
+    display: grid;
+    grid-template-columns: 340px 290px;
+    column-gap: 14px;
+    align-items: start;
+}
+#rightarea > #hm-handpic,
+#rightarea > .hm-live-panel { grid-column: 1; }
+#rightarea > .hm-play-panel { grid-column: 2; grid-row: 1 / span 2; }
+/* 窄一點的欄：左右手序列 / 同步 / loop 四格排成兩列兩欄 */
+.hm-play-panel table { width: 100%; }
+.hm-play-panel input[type=button] { width: calc(50% - 7px) !important; margin: 8px 0 0 !important; }
+.hm-play-panel input[type=button] + input[type=button] { margin-left: 6px !important; }
+
+/* ---------- 播放進度條（hand-motion-ux.js）：左右手各一條，每一步一格 ---------- */
+.hm-prog { margin-top: 10px; display: grid; gap: 6px; }
+.hm-prog[hidden] { display: none; }
+.hm-prog-row { display: grid; grid-template-columns: 18px 1fr; grid-template-rows: auto auto; column-gap: 6px; row-gap: 2px; align-items: center; }
+.hm-prog-name { grid-row: 1 / span 2; font-size: 12px; font-weight: 700; color: var(--text); }
+.hm-prog-steps { display: flex; gap: 3px; height: 8px; }
+.hm-prog-steps i { flex: 1; border-radius: 3px; background: var(--surface-3); }
+.hm-prog-steps i.done { background: color-mix(in srgb, var(--accent) 55%, var(--surface-3)); }
+.hm-prog-steps i.cur  { background: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.hm-prog-steps.bar { background: var(--surface-3); border-radius: 4px; overflow: hidden; }
+.hm-prog-steps.bar i { flex: none; width: 0; border-radius: 0; background: var(--accent); }
+.hm-prog-meta { font-family: var(--font-code); font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.hm-prog-row.idle .hm-prog-name,
+.hm-prog-row.idle .hm-prog-meta { color: var(--text-faint); }
+@media (prefers-reduced-motion: no-preference) {
+    .hm-prog-steps i.cur { animation: hm-step 1.2s ease-in-out infinite; }
+    .hm-prog-steps.bar i { transition: width 300ms ease; }
+}
+@keyframes hm-step { 50% { box-shadow: 0 0 0 4px var(--accent-soft); } }
+html[data-perf="on"] .hm-prog-steps i.cur { animation: none; }
+/* 有進度條時，原本的文字縮小當補充 */
+.hm-prog:not([hidden]) + #hm-playstat { font-size: 11px; }
+
+/* ---------- 壓力欄（目前刻度表，hand-motion-ux.js 加的） ---------- */
+#hm-motor-area { gap: 10px !important; }
+#hm-motor-area .motor-group input[type=text] { width: 52px; }
+.motor-group th.hm-mass-th { cursor: help; }
+.motor-group td.hm-mass-td { padding: 1px 2px 1px 4px; }
+.hm-mass {
+    position: relative;
+    display: block;
+    width: 40px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--surface-3);
+    overflow: hidden;
+}
+.hm-mass .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 4px; background: var(--accent); }
+.hm-mass .tick { position: absolute; top: -1px; bottom: -1px; width: 2px; margin-left: -1px; background: var(--text-muted); }
+td.hm-mass-td.none .hm-mass { opacity: .45; }
+td.hm-mass-td.none .tick { opacity: .5; }
+td.hm-mass-td.over .fill { background: var(--warn); }
+td.hm-mass-td.hit .hm-mass { box-shadow: 0 0 0 1.5px var(--warn); }
+@media (prefers-reduced-motion: no-preference) {
+    .hm-mass .fill { transition: width 200ms linear, background-color 200ms; }
+}
+/* 夾持時這一軸已停住：刻度格加虛線框 */
+.motor-group tr.hm-frozen input[type=text] { border-style: dashed !important; border-color: var(--warn) !important; }
+/* 圖上：觸發的手指標籤亮警告色 */
+#hm-handpic .hand-joint.hm-hit {
+    background: color-mix(in srgb, var(--warn) 14%, var(--hand-chip-bg));
+    border: 1.5px solid var(--warn);
+    color: var(--warn);
+    animation: none !important;
+}
+/* 滑過（或滑過目前刻度那一列）：跟藍色標籤一樣變實心，顏色維持橘色 */
+#hm-handpic .hand-joint.hm-hit.hl { background: var(--warn); color: #1a1200; }

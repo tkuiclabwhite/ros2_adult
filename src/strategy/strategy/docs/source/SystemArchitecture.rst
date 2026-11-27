@@ -185,7 +185,7 @@ Package 一覽
    * - ``/package/Sector`` (Int16)
      - 執行固定動作編號
    * - ``/Head_Topic`` (HeadPackage)
-     - 頭部馬達控制（映射 ID 1→28, 2→29）
+     - 頭部馬達控制（映射 ID 1→28, 2→29, 3→30）
    * - ``/package/SingleMotorData``
      - 單軸相對位置控制
    * - ``/package/SingleAbsolutePosition``

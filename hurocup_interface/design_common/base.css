@@ -1,0 +1,507 @@
+/* =============================================================================
+   design_common/base.css — 通用元件外觀（只用變數，不寫死顏色）
+   -----------------------------------------------------------------------------
+   各主題資料夾的 css/<theme>.css 只負責在 :root 定義下面這些變數，
+   外觀規則全部寫在這裡，換主題 = 換一支變數檔。
+
+   必要變數：
+     --bg --surface --surface-2 --surface-3 --hairline --hairline-strong
+     --text --text-body --text-muted --text-faint
+     --accent --accent-soft --on --on-soft --off --off-soft --warn
+     --primary-bg --primary-fg --primary-hover
+     --btn-bg --btn-hover --btn-fg --btn-border
+     --r-card --r-btn --r-input --r-chip
+     --font-ui --font-code --font-feature
+     --nav-bg
+
+   載入順序：../css/style.css → ../css/InterfaceTable.css → 這支
+            → motion-control.css → 主題變數檔 → motion.css
+   原本兩支 CSS 負責版面（寬度、float、絕對定位），這裡只換外觀。
+   ========================================================================== */
+
+/* ============================== 頁面 ============================== */
+/* Interface.js 連線後會用 inline style 換成 Background.jpg，用 !important 擋掉 */
+body {
+    background-color: var(--bg) !important;
+    background-image: none !important;
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-feature-settings: var(--font-feature, normal);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ============================== 導覽列 ============================== */
+#mainnav {
+    position: sticky;
+    top: 0;
+    z-index: 900;
+    height: 56px;                               /* 原本 82px，頁首補回差額 */
+    background: var(--nav-bg);
+    -webkit-backdrop-filter: saturate(160%) blur(16px);
+    backdrop-filter: saturate(160%) blur(16px);
+    border-bottom: 1px solid var(--hairline);
+}
+
+/* 實驗室 logo 是紅黑色，深色底看不到，墊一塊白底 */
+#mainnav li.logo {
+    width: auto !important;                     /* nav.js 會寫死 226px */
+    background: transparent;
+    border-right: none;
+    padding: 10px 0 0 24px;
+}
+#mainnav a.logo,
+#mainnav a.logo:hover:not(.active) {
+    display: block;
+    background: #fff;
+    border-right: none;
+    border-radius: var(--r-chip);
+    padding: 3px 10px;
+}
+#mainnav #logoimg { height: 30px; padding: 0; }
+
+#mainnav > li > a.navbarright {
+    padding: 0 16px;
+    line-height: 55px;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-muted);
+    transition: color 0.2s;
+}
+#mainnav > li:first-child + li > a.navbarright { margin-right: 12px; }
+#mainnav > li > a.navbarright:hover { background: transparent; color: var(--text); }
+#mainnav a.nav-current { color: var(--text); }
+
+/* 下拉選單：原本 style.css 用 display:none/block 切換（沒辦法做動畫），
+   這裡改成永遠 display，用 visibility + opacity 切換，motion.css 再加過場 */
+#mainnav .dropdown-menu {
+    display: block;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    top: 58px;
+    right: -8px;
+    background: color-mix(in srgb, var(--surface) 97%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--r-card);
+    box-shadow: rgba(0, 0, 0, 0.55) 0 24px 48px -12px, inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    padding: 8px;
+    min-width: 220px;
+}
+/* 選單與導覽列之間的 3px 空隙，用透明橋接避免滑鼠移過去時選單關掉 */
+#mainnav .dropdown-menu::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -8px;
+    height: 8px;
+}
+#mainnav li.dropdown:hover .dropdown-menu,
+#mainnav li.dropdown:focus-within .dropdown-menu {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+}
+/* 項目多（Tools 有 12 個）時排成兩欄（nav.js 加 .wide） */
+#mainnav li.dropdown .dropdown-menu.wide {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 4px;
+    min-width: 380px;
+}
+#mainnav .dropdown-menu li { border-bottom: none; font-size: 14px; }
+#mainnav .dropdown-menu li a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-body);
+    padding: 8px 12px;
+    border-radius: calc(var(--r-card) - 8px);
+}
+/* 每個項目前面的小圓點，hover 時亮起 */
+#mainnav .dropdown-menu li a::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--text-faint);
+}
+#mainnav .dropdown-menu li a:hover { background: var(--surface-3); color: var(--text); }
+#mainnav .dropdown-menu li a:hover::before { background: var(--accent); }
+#mainnav .dropdown-menu li a.dm-active {
+    color: var(--text);
+    font-weight: 600;
+    text-decoration: none;
+    background: var(--accent-soft);
+}
+#mainnav .dropdown-menu li a.dm-active::before { background: var(--accent); }
+
+/* 下拉標籤後面的箭頭（nav.js 包成 .nav-caret），motion.css 讓它旋轉 */
+#mainnav .nav-caret {
+    display: inline-block;
+    margin-left: 4px;
+    font-size: 10px;
+    opacity: 0.7;
+}
+
+/* 下拉裡的分組標題（nav.js 的 { group: '...' }）：兩欄時橫跨整列 */
+#mainnav .dropdown-menu li.dm-group {
+    grid-column: 1 / -1;
+    padding: 10px 12px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    color: var(--text-faint);
+    cursor: default;
+}
+#mainnav .dropdown-menu li.dm-group:first-child { padding-top: 4px; }
+
+/* 切到 Lite（舊版）的小膠囊，在 Tools 左邊 */
+#mainnav > li > a.nav-edition {
+    margin: 14px 6px 0 0;
+    padding: 0 10px;
+    line-height: 26px;
+    font-size: 12px;
+    color: var(--text-muted);
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--hairline-strong);
+}
+#mainnav > li > a.nav-edition:hover { color: var(--text); box-shadow: inset 0 0 0 1px var(--text-muted); }
+#mainnav > li > a.nav-edition::after { display: none; }
+
+/* ============================== 按鈕 ============================== */
+input[type=button],
+button {
+    font-family: var(--font-ui);
+    font-feature-settings: var(--font-feature, normal);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--btn-fg);
+    background: var(--btn-bg);
+    border: none;
+    box-shadow: var(--btn-border);
+    border-radius: var(--r-btn);
+    padding: 5px 8px;          /* 原頁按鈕寬度寫死，維持約 24px 高，避免推動絕對定位的元件 */
+    cursor: pointer;
+}
+input[type=button]:hover:not(:disabled),
+button:hover:not(:disabled) { background: var(--btn-hover); }
+input[type=button]:disabled,
+button:disabled { opacity: 0.35; cursor: default; }
+input[type=button]:focus-visible,
+button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+
+.btn-primary {
+    background: var(--primary-bg) !important;
+    color: var(--primary-fg) !important;
+    box-shadow: none !important;
+    font-weight: 600 !important;
+}
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover) !important; }
+.btn-primary:focus-visible { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent) !important; }
+
+.btn-outline {
+    background: transparent !important;
+    color: var(--text) !important;
+    box-shadow: inset 0 0 0 1px var(--hairline-strong) !important;
+}
+.btn-outline:hover:not(:disabled) { background: var(--surface-3) !important; }
+
+/* ============================== 輸入框 ============================== */
+input[type=text],
+select {
+    font-family: var(--font-ui);
+    font-size: 14px;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-input);
+    padding: 3px 8px;
+}
+select { height: 26px !important; padding: 0 6px; }
+select option { background: var(--surface); }
+input[type=text]:focus,
+select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+input[type=text][readonly] { color: var(--text-body); }
+
+/* ---------- 自訂下拉框（select.js 把原生 <select> 包成 .xsel）----------
+   原生 select 還留在原位（隱藏），值、change 事件都照舊，既有 JS 不用改 */
+.xsel {
+    position: relative;
+    display: inline-block;
+    vertical-align: middle;
+}
+.xsel-native {
+    position: absolute !important;
+    inset: 0;
+    width: 100% !important;
+    opacity: 0;
+    pointer-events: none;
+}
+.xsel .xsel-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    height: 28px;
+    padding: 0 10px 0 12px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-input);
+    box-shadow: none;
+    text-align: left;
+    white-space: nowrap;
+}
+.xsel .xsel-btn:hover:not(:disabled) { background: var(--surface-3); transform: none; }
+.xsel .xsel-btn:active:not(:disabled) { transform: none; }
+.xsel.open .xsel-btn,
+.xsel .xsel-btn:focus-visible {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.xsel-label { overflow: hidden; text-overflow: ellipsis; }
+.xsel-caret {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    margin-top: -3px;
+    border-right: 1.5px solid var(--text-muted);
+    border-bottom: 1.5px solid var(--text-muted);
+    transform: rotate(45deg);
+}
+.xsel.open .xsel-caret { transform: rotate(225deg); margin-top: 3px; }
+.xsel-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 950;
+    min-width: 100%;
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 6px;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--surface) 97%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--hairline-strong);
+    border-radius: calc(var(--r-input) + 4px);
+    box-shadow: rgba(0, 0, 0, 0.55) 0 20px 40px -12px;
+}
+.xsel.open .xsel-menu { visibility: visible; opacity: 1; pointer-events: auto; }
+/* 下方空間不夠時往上開（select.js 加 .up） */
+.xsel.up .xsel-menu {
+    top: auto;
+    bottom: calc(100% + 6px);
+    box-shadow: rgba(0, 0, 0, 0.55) 0 -20px 40px -12px;
+}
+.xsel-option {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: var(--r-input);
+    font-size: 14px;
+    color: var(--text-body);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.xsel-option::before {   /* 勾勾，只有選中的那個顯示 */
+    content: '';
+    width: 10px;
+    height: 5px;
+    flex-shrink: 0;
+    margin-top: -3px;
+    border-left: 2px solid transparent;
+    border-bottom: 2px solid transparent;
+    transform: rotate(-45deg);
+}
+.xsel-option:hover,
+.xsel-option.kbd { background: var(--surface-3); color: var(--text); }
+.xsel-option.selected { color: var(--text); font-weight: 600; }
+.xsel-option.selected::before { border-color: var(--accent); }
+
+/* ---------- 滑動高亮塊（select.js 的 glider，下拉框與導覽列選單共用）----------
+   有 glider 時項目本身的 hover 底色拿掉，改由色塊滑過去 */
+.glider {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 0;
+    width: 0;
+    height: 0;
+    border-radius: var(--r-input);
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface-3));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+    opacity: 0;
+    pointer-events: none;
+}
+.gliding > .glider { opacity: 1; }
+.gliding .xsel-option:hover,
+.gliding .xsel-option.kbd { background: transparent; }
+#mainnav .dropdown-menu .glider { border-radius: calc(var(--r-card) - 8px); }
+#mainnav .dropdown-menu li { position: relative; z-index: 1; }
+#mainnav .dropdown-menu.gliding li a:hover { background: transparent; }
+
+input[type=checkbox],
+input[type=radio] {
+    accent-color: var(--accent);
+    vertical-align: -2px;
+}
+
+/* 勾選框：自己畫，勾選時底色填滿、勾勾彈出來（Image 頁的 .ip-switch 開關另外畫，不套這裡） */
+input[type=checkbox]:not(.ip-switch input) {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    width: 15px;
+    height: 15px;
+    margin: 0 4px 0 2px;
+    vertical-align: -3px;
+    border: 1.5px solid var(--hairline-strong);
+    border-radius: 4px;
+    background: var(--surface);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+input[type=checkbox]:not(.ip-switch input)::after {
+    content: "";
+    position: absolute;
+    left: 3.5px;
+    top: 0.5px;
+    width: 4px;
+    height: 8px;
+    border: solid var(--accent-fg, #fff);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) scale(0);
+    opacity: 0;
+}
+input[type=checkbox]:not(.ip-switch input):hover { border-color: var(--accent); }
+input[type=checkbox]:not(.ip-switch input):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+input[type=checkbox]:not(.ip-switch input):checked {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+input[type=checkbox]:not(.ip-switch input):checked::after {
+    transform: rotate(45deg) scale(1);
+    opacity: 1;
+}
+input[type=checkbox]:not(.ip-switch input):disabled { opacity: .45; cursor: not-allowed; }
+@media (prefers-reduced-motion: no-preference) {
+    input[type=checkbox]:not(.ip-switch input) {
+        transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
+    }
+    input[type=checkbox]:not(.ip-switch input):active { transform: scale(.88); }
+    input[type=checkbox]:not(.ip-switch input)::after {
+        transition: transform 260ms var(--m-ease-spring, cubic-bezier(.34, 1.56, .64, 1)), opacity 120ms ease;
+    }
+}
+
+/* ============================== 動作表格（InterfaceTable） ============================== */
+.box {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+}
+.smallbox { background: var(--surface); }
+
+#headercolumn {
+    background: var(--surface-2);
+    color: var(--text-muted);
+    border: 1px solid var(--hairline);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 23px;
+}
+#headercolumn2 {
+    background: var(--surface-3);
+    color: var(--text);
+    border: 1px solid var(--hairline-strong);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 23px;
+}
+/* 凍結的 ID 欄：要不透明，捲動時才蓋得住後面的欄位 */
+.inthesmallbox2 { background: var(--surface); }
+
+/* input.textbox 權重要高於 input[type=text] */
+input.textbox,
+input.textbox2 {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--hairline);
+    border-radius: 0;
+    font-family: var(--font-code);
+    font-size: 12px;
+    text-align: center;
+    padding: 0 2px;
+}
+input.textbox:focus,
+input.textbox2:focus {
+    outline: none;
+    position: relative;
+    z-index: 3;
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+/* InterfaceTable.js 用 inline style 把 ID 格塗成 darkred，這裡換掉 */
+.inthesmallbox2 .textbox,
+.textbox2 {
+    background: var(--surface-3) !important;
+    color: var(--text) !important;
+    font-weight: 700;
+}
+.relativeTextbox { background: var(--surface-2); }
+
+/* ============================== 卡片與共用 ============================== */
+.card,
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+}
+
+.caption {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+dialog {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+    padding: 28px 32px;
+    font-family: var(--font-ui);
+    text-align: center;
+    box-shadow: rgba(0, 0, 0, 0.6) 0 24px 48px -12px;
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+dialog p { font-size: 16px; font-weight: 500; margin: 0 0 20px; }
+
+/* 捲軸跟著深色 */
+* { scrollbar-color: var(--hairline-strong) transparent; }

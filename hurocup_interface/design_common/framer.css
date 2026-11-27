@@ -1,0 +1,94 @@
+/* =============================================================================
+   Framer 主題（依同資料夾的 DESIGN.framer.md）
+   只定義變數 + 少數招牌細節，元件外觀在 ../design_common/base.css。
+
+   對應：
+   - 純黑 #090909 底，卡片 #141414 / #1c1c1c，細線 #262626
+   - 所有按鈕都是膠囊（pill 100px）；主要 = 白底黑字，次要 = #1c1c1c
+   - 藍色 #0099ff 只用在連結、focus、選取狀態
+   - 卡片 20px 大圓角
+   - 招牌：洋紅 / 紫 / 橘的漸層光（gradient spotlight）→ 背景光暈 + 標題漸層字
+   - 字體：GT Walsheim 是商用字，改用 Inter 加緊字距模擬海報感
+
+   DESIGN.md 沒有的：
+   - 狀態色只有 success #22c55e，扭力「關」借用色盤裡的 coral #ff5577
+   ========================================================================== */
+:root {
+    --bg: #090909;
+    --surface: #141414;
+    --surface-2: #1c1c1c;
+    --surface-3: #262626;
+    --hairline: #262626;
+    --hairline-strong: #3a3a3a;
+
+    --text: #ffffff;
+    --text-body: #e0e0e0;
+    --text-muted: #999999;
+    --text-faint: #5c5c5c;
+
+    --accent: #0099ff;
+    --accent-soft: rgba(0, 153, 255, 0.16);
+    --on: #22c55e;
+    --on-soft: rgba(34, 197, 94, 0.15);
+    --off: #ff5577;
+    --off-soft: rgba(255, 85, 119, 0.15);
+    --warn: #ff7a3d;
+
+    --primary-bg: #ffffff;
+    --primary-fg: #000000;
+    --primary-hover: #e6e6e6;
+    --btn-bg: #1c1c1c;
+    --btn-hover: #262626;
+    --btn-fg: #ffffff;
+    --btn-border: none;
+
+    --r-card: 20px;
+    --r-btn: 100px;
+    --r-input: 10px;
+    --r-chip: 100px;
+
+    --font-ui: 'Inter', -apple-system, system-ui, 'Segoe UI', 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+    --font-display: 'Inter', -apple-system, system-ui, sans-serif;
+    --font-code: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --font-feature: "cv11";
+    --title-tracking: -1.8px;
+
+    --nav-bg: rgba(9, 9, 9, 0.78);
+
+    /* 動畫層：三色漸層光（gradient spotlight） */
+    --m-flash: rgba(0, 153, 255, 0.22);
+    --accent-fg: #ffffff;      /* 在 accent 色塊上的文字顏色 */
+    --grad-1: #d44df0;         /* 標題漸層字三色（色調可在 design_common/palettes.css 切換） */
+    --grad-2: #6a4cf5;
+    --grad-3: #ff7a3d;
+    --m-drift-duration: 3s;    /* 預設 38s，Framer 版調快（一輪 3 秒）*/
+    --m-drift-amp: 7%;         /* 預設 3%，移動幅度加大 */
+}
+
+/* 標題：洋紅 → 紫 → 橘漸層字，緩慢流動 */
+#page-title {
+    font-weight: 700;
+    font-size: 44px;
+    white-space: nowrap;   /* 連線中斷時狀態標籤會變寬，標題不能被擠成兩行 */
+    flex-shrink: 0;
+}
+#page-title .title-text {
+    /* --title-base：標題主色，淺色模式下改成深色（palettes.css） */
+    background: linear-gradient(100deg, var(--title-base, #fff) 0%, var(--title-base, #fff) 38%, var(--title-grad-1, var(--grad-1)) 55%, var(--title-grad-2, var(--grad-2)) 72%, var(--title-grad-3, var(--grad-3)) 90%, var(--title-base, #fff) 100%);
+    background-size: 220% 100%;
+    background-position: 0% 50%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+    #page-title .title-text { animation: fr-shimmer 9s ease-in-out infinite alternate; }
+    @keyframes fr-shimmer {
+        from { background-position: 0% 50%; }
+        to   { background-position: 100% 50%; }
+    }
+}
+
+
+/* 部位按鈕膠囊在 73px 寬時字太擠，縮一點 */
+#motor_area .button_choose { font-size: 11px; }

@@ -1,0 +1,659 @@
+/* =============================================================================
+   design_common/walking.css — WalkingInterface 頁面外觀（只用變數，各主題共用）
+   搭配 walking-ux.js（方向鍵按下時亮一下）。
+   載入順序要在頁面內嵌的 <style> 之後：內嵌的 section / body / #control 規則在這裡蓋掉。
+   ========================================================================== */
+
+/* 內嵌 style 把 body 寫死 1000px 高、min-width 950，改成隨內容 */
+body {
+    width: auto !important;
+    min-width: 1020px;
+    height: auto !important;
+    min-height: 100vh;
+    margin: 0;
+    padding-bottom: 40px;
+}
+
+/* ---------- 頁首 ---------- */
+#page-header {
+    width: 1000px;
+    margin: 0 auto;
+    padding: 36px 0 18px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+}
+#page-header .eyebrow {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+#page-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    font-family: var(--font-display, var(--font-ui));
+    font-size: 40px;
+    line-height: 1.05;
+    font-weight: 600;
+    letter-spacing: var(--title-tracking, -0.5px);
+    color: var(--text);
+}
+.title-mark { display: none; }
+
+/* 策略：內嵌 style 是綠色發光字，換成跟 Motion 頁一樣的小標籤 */
+.strategy-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-chip);
+    box-shadow: none;
+    padding: 5px 12px;
+    margin-bottom: 4px;
+}
+.strategy-label {
+    display: inline;
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+}
+#current-strategy-name {
+    font-family: var(--font-code);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    text-shadow: none;
+}
+
+/* ---------- 工具列 ---------- */
+#head.wk-toolbar {
+    width: 1000px;
+    margin: 0 auto 14px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px 10px 16px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+}
+.tb-group { display: flex; align-items: center; gap: 8px; }
+.tb-group + .tb-group { padding-left: 12px; border-left: 1px solid var(--hairline); }
+.tb-cap {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+#addressSelect { width: 210px; }
+#head button { padding: 6px 14px; }
+.wk-keys-hint { margin-left: auto; gap: 12px; font-size: 12px; color: var(--text-muted); }
+.wk-kbd-row { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+
+kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    box-sizing: border-box;
+    font-family: var(--font-code);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text);
+    background: var(--surface-3);
+    border: 1px solid var(--hairline-strong);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+}
+
+/* ---------- 三欄版面 ---------- */
+#control.wk-grid {
+    width: 1000px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 286px 330px 1fr;
+    gap: 14px;
+    align-items: start;
+}
+/* 內嵌 style 的 section：#333 底、黑框、寫死 680px 高、31% 寬 → 換成卡片 */
+#control .wk-card {
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    height: auto;
+    margin: 0;
+    padding: 16px;
+    float: none;
+    box-sizing: border-box;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--r-card);
+}
+/* 參數卡由原本的 JS 切換 display: inline / none，inline 時當成 block */
+#control section.wk-params[style*="inline"] { display: block !important; }
+
+.wk-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+.wk-card-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+    color: var(--text);
+}
+
+/* ---------- 感測器 ---------- */
+.wk-sensor + .wk-sensor {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--hairline);
+}
+.wk-sensor-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+#control .wk-reset { padding: 3px 10px; font-size: 12px; }
+
+/* Roll / Pitch / Yaw：三格大數字 */
+.wk-rpy {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.wk-rpy label,
+.wk-odom label {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.wk-rpy span,
+.wk-odom span {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+.wk-odom em { font-style: normal; opacity: .7; }
+#control .wk-rpy input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 4px;
+    font-family: var(--font-code);
+    font-size: 17px;
+    font-weight: 600;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+/* Gyro / Accel / State：一行標籤 + 三格 */
+.wk-vec {
+    display: grid;
+    grid-template-columns: 44px repeat(3, 1fr);
+    gap: 4px;
+    align-items: center;
+    margin-top: 4px;
+}
+.wk-vec-label { font-size: 11px; font-weight: 500; color: var(--text-muted); }
+#control .wk-vec input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 3px 4px;
+    font-family: var(--font-code);
+    font-size: 12px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+#control .wk-vec #XsensStatus { grid-column: 2 / span 3; text-align: left; padding-left: 8px; }
+/* 原本的 JS 用 inline style 把 State 塗成淺綠 / 淺紅（深色底會看不到字），依顏色換成主題色 */
+#XsensStatus[style*="216, 245, 216"] {
+    background: var(--on-soft) !important;
+    color: var(--on) !important;
+    border-color: color-mix(in srgb, var(--on) 40%, transparent) !important;
+}
+#XsensStatus[style*="245, 216, 216"] {
+    background: color-mix(in srgb, var(--off) 18%, transparent) !important;
+    color: var(--off) !important;
+    border-color: color-mix(in srgb, var(--off) 45%, transparent) !important;
+}
+.wk-odom {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+}
+#control .wk-odom input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 5px 4px;
+    font-family: var(--font-code);
+    font-size: 13px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 步態模式：分段按鈕（跟 Motion 的表格切換同一套） ---------- */
+.wk-mode.seg {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    position: relative;
+    gap: 2px;
+    padding: 2px;
+    margin-bottom: 14px;
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 500;
+    border-radius: var(--r-chip);
+    background: color-mix(in srgb, var(--surface-2) 85%, transparent);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+    flex-wrap: nowrap;   /* 換行的話滑動底色會對不準 */
+}
+/* SR 的三個選項：原本的 JS 設成 display:block，這裡讓它們跟 Continuous 排在同一列 */
+#extra-options[style*="block"] { display: contents !important; }
+.wk-mode .seg-item {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 3px 6px;
+    border-radius: var(--r-chip);
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+.wk-mode .seg-item input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+.wk-mode .seg-item:hover { color: var(--text); }
+.wk-mode .seg-item.on { color: var(--primary-fg); font-weight: 600; }
+.wk-mode .seg-glider {
+    position: absolute;
+    top: 2px;
+    left: 0;
+    height: calc(100% - 4px);
+    width: 0;
+    opacity: 0;
+    border-radius: var(--r-chip);
+    background: var(--primary-bg);
+    box-shadow: 0 2px 10px -4px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+}
+.wk-mode .seg-item:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+    .wk-mode .seg-item { transition: color 220ms ease; }
+    .wk-mode .seg-glider { transition: transform 380ms var(--m-ease-spring, ease-out), width 380ms var(--m-ease-spring, ease-out), opacity 150ms ease; }
+    .wk-mode .seg-glider.no-anim { transition: none; }
+}
+
+/* ---------- X / Y / Z / Theta ---------- */
+.wk-xyz {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+.wk-xyz label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wk-xyz span { font-size: 11px; font-weight: 600; letter-spacing: .3px; color: var(--text-muted); }
+#control .wk-xyz input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 7px 4px;
+    font-family: var(--font-code);
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+#Zvalue { opacity: .55; }   /* 原本的程式送出時 z 固定 0，這格只是保留欄位 */
+
+.wk-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+#control .wk-actions > * {
+    flex: 1;
+    height: 38px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* ---------- 方向鍵：十字排列 ---------- */
+.wk-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--hairline);
+}
+#control .wk-dir {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 62px;
+    margin: 0;
+    padding: 6px 4px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    border-radius: 14px;   /* 主題的按鈕是膠囊形，方向鍵高 62px 會變成圓餅，改成圓角方塊 */
+}
+.wk-dir kbd { min-width: 22px; height: 22px; font-size: 12px; }
+.wk-pad-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text-muted);
+    border: 1px dashed var(--hairline);
+    border-radius: 14px;
+}
+/* walking-ux.js：按下鍵盤快捷鍵時，對應的方向鍵亮一下（看得出指令真的送出了） */
+.wk-dir.wk-hit,
+.wk-pad-center.wk-hit {
+    background: var(--accent) !important;
+    color: var(--accent-fg, #fff) !important;
+    border-color: var(--accent) !important;
+}
+.wk-hit kbd { background: rgba(255, 255, 255, .25); border-color: transparent; color: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+    #control .wk-dir, .wk-pad-center { transition: background-color 260ms ease, color 260ms ease, border-color 260ms ease; }
+    .wk-dir.wk-hit, .wk-pad-center.wk-hit { transition: none; }
+}
+
+/* ---------- 步態參數 ---------- */
+.wk-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.wk-fields label {
+    display: grid;
+    grid-template-columns: 1fr 140px;
+    align-items: center;
+    gap: 10px;
+}
+.wk-fields span {
+    font-family: var(--font-code);
+    font-size: 12px;
+    color: var(--text-body);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#control .wk-fields input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 5px 8px;
+    font-family: var(--font-code);
+    font-size: 13px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 左欄：感測器 + 軌跡 ---------- */
+.wk-side-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+/* ---------- 走路中（walking-ux.js 依 walkingActive 加 class）---------- */
+/* Generate：走路中變成綠色「● Walking 12s」，再按一下就是停止 */
+#control #Generate_Button.wk-walking {
+    background: var(--on) !important;
+    border-color: var(--on) !important;
+    color: #04150c !important;
+}
+#control #Generate_Button.wk-walking:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--on) 85%, #fff) !important;
+}
+/* 方向鍵區：走路中外框亮起，提醒現在按方向鍵會即時改變步態 */
+.wk-pad { position: relative; }
+.wk-pad::after {
+    content: "";
+    position: absolute;
+    inset: 10px -8px -8px;
+    border-radius: 18px;
+    border: 1.5px solid var(--on);
+    opacity: 0;
+    pointer-events: none;
+}
+.wk-walking-on .wk-pad::after { opacity: .6; }
+@media (prefers-reduced-motion: no-preference) {
+    #control #Generate_Button.wk-walking { animation: wk-breathe 1.8s ease-in-out infinite; }
+    .wk-walking-on .wk-pad::after { animation: wk-ring 1.8s ease-in-out infinite; }
+    .wk-pad::after { transition: opacity 300ms ease; }
+}
+@keyframes wk-breathe {
+    50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--on) 22%, transparent), 0 0 22px color-mix(in srgb, var(--on) 45%, transparent); }
+}
+@keyframes wk-ring { 50% { opacity: .2; } }
+html[data-perf="on"] #control #Generate_Button.wk-walking,
+html[data-perf="on"] .wk-walking-on .wk-pad::after { animation: none; }
+
+/* ---------- 展開區（walking-ux.js）：Xsens / ZED IMU → 水平儀，ZED Odom → 軌跡 ---------- */
+.wk-sensor-head .caption { margin-right: auto; }
+.wk-sensor-head { gap: 6px; }
+/* 展開鈕放在面板彈出的那一側：平常往左彈 → 放標題最左邊；往右彈時 → 放最右邊（跟 reset 隔開一點） */
+.wk-sensor-head .wk-expand-btn { order: -1; margin-right: 2px; }
+.wk-sensor:has(> .wk-expand.wk-fly-right) .wk-sensor-head .wk-expand-btn { order: 99; margin-right: 0; margin-left: 4px; }
+#control .wk-expand-btn {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--hairline);
+    color: var(--text-muted);
+    cursor: pointer;
+}
+#control .wk-expand-btn:hover { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+#control .wk-expand-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-soft), inset 0 0 0 1px var(--accent); }
+#control .wk-expand-btn[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.wk-expand-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* 箭頭指向面板彈出的方向：平常往左（‹），打開後反過來（›）＝收回；左邊放不下改往右彈時整個相反 */
+.wk-expand-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.wk-sensor:has(> .wk-expand.wk-fly-right) .wk-expand-btn svg { transform: rotate(180deg); }
+.wk-sensor:has(> .wk-expand.wk-fly-right) .wk-expand-btn[aria-expanded="true"] svg { transform: none; }
+/* 浮出面板：貼在那一塊的左邊、對齊那一塊頂端，不推擠下面的內容。
+   左邊放不下（視窗太窄）時 walking-ux.js 加 .wk-fly-right，改從右邊彈出 */
+.wk-sensor { position: relative; }
+.wk-expand {
+    --wk-fly-gap: 36px;                     /* 卡片內距 22 + 與卡片的間距 14 */
+    position: absolute;
+    top: -10px;
+    right: calc(100% + var(--wk-fly-gap));
+    z-index: 30;
+    width: 270px;
+    padding: 12px;
+    box-sizing: border-box;
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--hairline), 0 18px 40px -12px rgba(0, 0, 0, .55);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(12px) scale(.98);
+    transform-origin: right top;
+}
+.wk-expand.wk-fly-right { right: auto; left: calc(100% + var(--wk-fly-gap)); transform: translateX(-12px) scale(.98); transform-origin: left top; }
+.wk-expand.open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+/* 面板上的小三角，指向它屬於哪一塊 */
+.wk-expand::after {
+    content: "";
+    position: absolute;
+    top: 18px;
+    right: -6px;
+    width: 10px;
+    height: 10px;
+    background: inherit;
+    box-shadow: 1px -1px 0 0 var(--hairline);
+    transform: rotate(45deg);
+}
+.wk-expand.wk-shifted::after { display: none; }
+.wk-expand.wk-fly-right::after { right: auto; left: -6px; box-shadow: -1px 1px 0 0 var(--hairline); }
+.wk-expand-title { margin: 0 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--text-muted); }
+@media (prefers-reduced-motion: no-preference) {
+    .wk-expand { transition: opacity 200ms ease, transform 260ms var(--m-ease-out, ease-out), visibility 0s linear 260ms; }
+    .wk-expand.open { transition: opacity 200ms ease, transform 260ms var(--m-ease-out, ease-out), visibility 0s; }
+    .wk-expand-btn svg { transition: transform 220ms ease; }
+}
+html[data-perf="on"] .wk-expand, html[data-perf="on"] .wk-expand-btn svg { transition: none; }
+
+/* 水平儀 */
+.wk-horizon {
+    display: block;
+    width: 100%;
+    height: 220px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+/* Odom 軌跡 */
+.wk-path-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; white-space: nowrap; }
+.wk-path-info {
+    margin-right: auto;
+    font-family: var(--font-code);
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+.wk-path-canvas {
+    display: block;
+    width: 100%;
+    height: 240px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+/* 未存檔橘點（walking-unsaved.js）：.wk-actions 的子元素都被撐成 38px 高的按鈕，點要排除 */
+#control .wk-actions > .wu-dot { flex: none; width: 9px; height: 9px; }
+
+/* ---------- 姿態（Continuous 卡片下半）：width_size / STAND_HEIGHT 相對 stand，單獨 Send Posture ---------- */
+.wk-posture {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--hairline);
+}
+.wk-posture-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.wk-posture-head > span:first-child {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.wk-posture-hint { font-size: 11px; color: var(--text-faint); }
+#control .wk-posture .wk-actions { margin-top: 10px; }
+/* SR 三組的按鈕列有 Save / Send Gait / Send Posture 三顆，字縮一點才放得下 */
+/* （數 button 不數全部子元素：未存檔橘點 .wu-dot 也會被插進這一列） */
+#control .wk-actions:has(> button:nth-of-type(3)) > button { font-size: 12px; padding-left: 6px; padding-right: 6px; }
+
+/* ---------- 延遲面板（右下角；內容由頁面程式每秒寫入，裡面的 inline 顏色在這裡換成主題色） ---------- */
+#latency-panel.wk-latency {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 1000;
+    width: 372px;
+    box-sizing: border-box;
+    padding: 10px 14px 10px;
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+    border: 1px solid var(--hairline-strong, var(--hairline));
+    border-radius: var(--r-card);
+    box-shadow: rgba(0, 0, 0, 0.45) 0 18px 40px -14px;
+    color: var(--text-body);
+    font-size: 12px;
+}
+.wk-latency-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+}
+.wk-latency-head > span:first-child {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.wk-latency-hint { font-size: 11px; color: var(--text-faint); }
+.wk-xfer {
+    margin: 6px 0 2px;
+    font-family: var(--font-code);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+/* 預設收合（頁面上 inline display:none），點標題由頁面原本的 onclick 切換 */
+#latency-body {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px solid var(--hairline);
+    font-family: var(--font-code);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+}
+#latency-body table { width: 100%; border-collapse: collapse; }
+#latency-body td { padding: 2px 0; border: none; background: none; color: var(--text-body); }
+#latency-body tr:first-child td { color: var(--text-faint); font-size: 10.5px; padding-bottom: 4px; }
+#latency-body [style*="f55"] { color: var(--off) !important; }
+#latency-body [style*="f90"] { color: var(--warn) !important; }
+#latency-body [style*="#888"] { color: var(--text-faint) !important; }
+#latency-body [style*="#0f0"] { color: var(--on) !important; }
+#latency-body [style*="#444"] { border-top-color: var(--hairline) !important; }

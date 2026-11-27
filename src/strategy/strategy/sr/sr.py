@@ -236,13 +236,11 @@ class LiftandCarry(API):
             if not self.walkinggait_stop:
                 self.sendHeadMotor(1,self.head_Horizontal,100)  #水平
                 self.sendHeadMotor(2,self.head_Vertical,100)    #垂直
-                self.sendLCWalkParameter(                
+                self.sendGaitParameter(                
                 com_y_swing  = float(0),   #起步步態補償
-                width_size   = float(0),  #雙腳距離
                 period_t     = int(420),  #步態頻率
                 t_dsp        = float(0),  #雙支撐時間
                 lift_height  = float(5),
-                stand_height = float(50), #機器人初始站姿高度
                 com_height   = float(40),  #質心高度
                 )    
                 time.sleep(4)
@@ -361,14 +359,12 @@ class LiftandCarry(API):
             self.action_status ="站立姿勢"
             time.sleep(1)
             
-            self.sendLCWalkParameter(
+            self.sendGaitParameter(
                 com_y_swing  = float(self.board_cfg["walk_param"]["com_y_swing"]),
-                width_size   = float(self.board_cfg["walk_param"]["width_size"]),
                 period_t     = int(self.board_cfg["walk_param"]["period_t"]),
                 t_dsp        = float(self.board_cfg["walk_param"]["t_dsp"]),
                 clearance    = float(self.board_cfg["walk_param"]["clearance"]),
                 board_high   = float(self.board_cfg["walk_param"]["board_high"]),
-                stand_height = float(self.board_cfg["walk_param"]["stand_height"]),
                 com_height   = float(self.board_cfg["walk_param"]["com_height"]),
             )
             time.sleep(4)
@@ -383,13 +379,11 @@ class LiftandCarry(API):
             self.now_theta,self.theta = 0,0
             self.sendBodyAutoCmd(x=self.board_cfg["forward_value"], walking_mode=(1 if self.board_cfg["group"]=="UP" else 2))
             time.sleep(3)
-            self.sendLCWalkParameter(                
+            self.sendGaitParameter(                
                 com_y_swing  = float(0),   #起步步態補償
-                width_size   = float(0),  #雙腳距離
                 period_t     = int(420),  #步態頻率
                 t_dsp        = float(0),  #雙支撐時間
                 lift_height  = float(5),
-                stand_height = float(50), #機器人初始站姿高度
                 com_height   = float(40),  #質心高度
             )           
             time.sleep(4) 

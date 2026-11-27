@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人形圖座標工具</title>
+<!--
+  調整 MotionControlInterface 人形圖上「馬達標籤 + 引線」位置用的小工具，不屬於介面功能。
+  每顆馬達有兩個位置：
+    - 標籤（大圓，顯示 ID）：放在機器人旁邊
+    - 關節點（小圓）：引線指到的地方，也就是真正的馬達位置
+  兩個都可以拖曳；點一下選取後可用方向鍵微調（Shift = 1%，否則 0.1%），Tab 切換標籤 / 關節點。
+  右下角的程式碼可複製貼回 HTML（新版、舊版點的大小不同，要選對），或直接貼給 Claude 套用。
+  座標與介面相同：相對於 300×470 的圖，以 % 表示。
+-->
+<style>
+:root {
+    --bg: #0f0f12; --panel: #18181d; --line: #2a2a31; --text: #e8e8ee; --muted: #8c8c98;
+    --accent: #0099ff; --dot: #ff5577;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, 'Noto Sans TC', sans-serif; }
+main { display: flex; gap: 24px; padding: 20px; align-items: flex-start; flex-wrap: wrap; }
+h1 { margin: 0 0 4px; font-size: 18px; }
+.hint { color: var(--muted); font-size: 12px; margin: 0 0 12px; max-width: 600px; }
+
+/* 圖：顯示成 2 倍（600×940），百分比與介面的 300×470 完全相同 */
+#stage { position: relative; width: 600px; height: 940px; flex: none; border-radius: 12px; overflow: hidden;
+         background: #000; cursor: crosshair; user-select: none; touch-action: none; }
+#stage img { display: block; width: 100%; height: 100%; pointer-events: none; }
+#lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#lines line { stroke: var(--dot); stroke-width: 2.5; stroke-linecap: round; opacity: .8; vector-effect: non-scaling-stroke; }
+#lines line.sel { stroke: var(--accent); stroke-width: 4; opacity: 1; }
+.vline, .hline { position: absolute; background: rgba(0, 153, 255, .55); pointer-events: none; display: none; }
+.vline { top: 0; bottom: 0; width: 1px; }
+.hline { left: 0; right: 0; height: 1px; }
+#stage:hover .vline, #stage:hover .hline { display: block; }
+#gridlayer { position: absolute; inset: 0; pointer-events: none; display: none;
+    background-image: linear-gradient(to right, rgba(255,0,80,.18) 1px, transparent 1px),
+                      linear-gradient(to bottom, rgba(255,0,80,.18) 1px, transparent 1px);
+    background-size: 10% 10%; }
+#stage.grid #gridlayer { display: block; }
+
+/* 標籤：介面上 26px，這裡 2 倍 = 52px；以中心定位 */
+.lab { position: absolute; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
+       display: grid; place-items: center; background: rgba(20, 20, 24, .88); border: 3px solid var(--dot);
+       color: var(--dot); font: 700 20px ui-monospace, monospace; cursor: grab; z-index: 2; }
+/* 關節點 */
+.anc { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
+       background: var(--dot); border: 2px solid #fff; cursor: grab; z-index: 3; }
+.anc::after { content: ''; position: absolute; inset: -8px; }   /* 擴大可點範圍 */
+.lab.sel, .anc.sel { border-color: var(--accent); z-index: 4; }
+.lab.sel { background: var(--accent); color: #fff; }
+.anc.sel { background: var(--accent); }
+.lab.pair, .anc.pair { border-color: var(--accent); }
+.dragging { cursor: grabbing; }
+#stage.ghost .lab { opacity: .35; }
+
+aside { width: 440px; display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.card h2 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: .04em; }
+.kv { display: grid; grid-template-columns: 120px 1fr; gap: 4px 8px; font-family: ui-monospace, monospace; }
+.kv span:nth-child(odd) { color: var(--muted); font-family: system-ui, sans-serif; }
+.big { font-size: 18px; color: #fff; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+button, select { background: #26262d; color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+                 padding: 6px 12px; font: inherit; cursor: pointer; }
+button:hover { background: #303038; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+textarea { width: 100%; height: 300px; background: #0b0b0e; color: #cfe3ff; border: 1px solid var(--line);
+           border-radius: 8px; padding: 8px; font: 12px/1.45 ui-monospace, monospace; resize: vertical; }
+#toast { color: #4ade80; font-size: 12px; min-height: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>人形圖座標工具</h1>
+    <p class="hint">大圓＝標籤（放旁邊），小圓＝關節點（線指到的馬達）。兩個都能拖曳；點一下選取後用方向鍵微調（Shift = 1%），Tab 在標籤 / 關節點之間切換，Esc 取消選取。圖以 2 倍顯示，百分比與介面相同。</p>
+    <div id="stage">
+      <img id="img" src="../picture/robot_front.png" alt="robot">
+      <div id="gridlayer"></div>
+      <svg id="lines" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+      <div class="vline" id="vl"></div><div class="hline" id="hl"></div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="card">
+      <h2>游標位置</h2>
+      <div class="kv">
+        <span>游標</span><span class="big" id="cur">—</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>選取</h2>
+      <div class="kv">
+        <span>ID</span><span class="big" id="selid">—（點一下圖上的標籤或關節點）</span>
+        <span>正在調整</span><span id="selwhat">—</span>
+        <span>標籤中心</span><span id="sellab">—</span>
+        <span>關節點</span><span id="selanc">—</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>選項</h2>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="optGrid"> 10% 格線</label>
+        <label class="chk"><input type="checkbox" id="optGhost"> 標籤半透明</label>
+        <button id="reset">還原成目前介面的位置</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>輸出（30 行，取代 HTML 裡的 pos-btn）</h2>
+      <div class="row" style="margin-bottom:8px">
+        <button class="primary" id="copy">複製</button>
+        <select id="fmt">
+          <option value="framer">新版 framer_design_interface（點 26px）</option>
+          <option value="orig">舊版 MotionControlInterface（點 28px）</option>
+          <option value="table">座標表（貼給 Claude 用）</option>
+        </select>
+        <span id="toast"></span>
+      </div>
+      <textarea id="out" spellcheck="false" readonly></textarea>
+    </div>
+  </aside>
+</main>
+
+<script>
+(function () {
+    'use strict';
+    // 目前介面上的位置（%）：l = 標籤中心、a = 關節點
+    var ORIGINAL = {1:{l:[91.5,12],a:[63.8,18.8]},2:{l:[91.5,19],a:[70.5,19.9]},3:{l:[91.5,26],a:[70.5,24.9]},4:{l:[91.5,33],a:[70.5,32.8]},5:{l:[91.5,40],a:[70.7,37.7]},6:{l:[91.5,47],a:[70.8,44.1]},7:{l:[91.5,54],a:[70.6,49.5]},8:{l:[8.5,12],a:[36,18.8]},9:{l:[8.5,19],a:[29.3,19.9]},10:{l:[8.5,26],a:[29.3,24.9]},11:{l:[8.5,33],a:[29.2,32.8]},12:{l:[8.5,40],a:[29.1,37.7]},13:{l:[8.5,47],a:[29,44.1]},14:{l:[8.5,54],a:[29.2,49.5]},15:{l:[49.9,43.8],a:[49.9,30.6]},16:{l:[91.5,61],a:[61.8,44.5]},17:{l:[91.5,68],a:[62.6,49.7]},18:{l:[91.5,75],a:[62.5,54.6]},19:{l:[91.5,82],a:[62.5,71.6]},20:{l:[91.5,89],a:[61.1,82.1]},21:{l:[91.5,96],a:[62.4,96.6]},22:{l:[8.5,61],a:[38,44.5]},23:{l:[8.5,68],a:[37.2,49.7]},24:{l:[8.5,75],a:[37.2,54.6]},25:{l:[8.5,82],a:[37.3,71.6]},26:{l:[8.5,89],a:[38.6,82.1]},27:{l:[8.5,96],a:[37.4,96.6]},28:{l:[35,10.2],a:[49.9,14.1]},29:{l:[35,3.2],a:[49.9,10]},30:{l:[65,3.2],a:[49.9,6.5]}};
+    var SIZE = { framer: 26, orig: 28 };   // 兩版點的大小（px），HTML 的 top/left 是左上角
+    var GROUP = { 1: '左手', 8: '右手', 15: '腰', 16: '左腳', 22: '右腳', 28: '頭' };
+
+    var stage = document.getElementById('stage');
+    var svg = document.getElementById('lines');
+    var P = {}, el = {}, sel = null, part = 'l';
+    function $(id) { return document.getElementById(id); }
+    function r1(v) { return Math.round(v * 10) / 10; }
+    function fmtP(p) { return 'x ' + r1(p[0]) + '%, y ' + r1(p[1]) + '%'; }
+
+    function load(src) {
+        P = {};
+        Object.keys(src).forEach(function (k) { P[k] = { l: src[k].l.slice(), a: src[k].a.slice() }; });
+        render(); output();
+    }
+
+    function make(id) {
+        var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        svg.appendChild(line);
+        var lab = document.createElement('div');
+        lab.className = 'lab'; lab.textContent = id;
+        var anc = document.createElement('div');
+        anc.className = 'anc';
+        [[lab, 'l'], [anc, 'a']].forEach(function (x) {
+            x[0].dataset.id = id; x[0].dataset.part = x[1];
+            x[0].addEventListener('pointerdown', startDrag);
+            stage.appendChild(x[0]);
+        });
+        return { line: line, l: lab, a: anc };
+    }
+
+    function render() {
+        Object.keys(P).forEach(function (id) {
+            var e = el[id] || (el[id] = make(id));
+            var p = P[id];
+            e.l.style.left = p.l[0] + '%'; e.l.style.top = p.l[1] + '%';
+            e.a.style.left = p.a[0] + '%'; e.a.style.top = p.a[1] + '%';
+            e.line.setAttribute('x1', p.l[0]); e.line.setAttribute('y1', p.l[1]);
+            e.line.setAttribute('x2', p.a[0]); e.line.setAttribute('y2', p.a[1]);
+            var on = id === sel;
+            e.line.setAttribute('class', on ? 'sel' : '');
+            e.l.classList.toggle('sel', on && part === 'l'); e.l.classList.toggle('pair', on && part === 'a');
+            e.a.classList.toggle('sel', on && part === 'a'); e.a.classList.toggle('pair', on && part === 'l');
+        });
+        if (sel) {
+            $('selid').textContent = sel;
+            $('selwhat').textContent = part === 'l' ? '標籤（Tab 切到關節點）' : '關節點（Tab 切到標籤）';
+            $('sellab').textContent = fmtP(P[sel].l);
+            $('selanc').textContent = fmtP(P[sel].a);
+        }
+    }
+
+    function output() {
+        var f = $('fmt').value, lines = [];
+        var ids = Object.keys(P).map(Number).sort(function (a, b) { return a - b; });
+        if (f === 'table') {
+            lines.push('ID\t標籤x\t標籤y\t關節x\t關節y');
+            ids.forEach(function (id) { var p = P[id]; lines.push([id, r1(p.l[0]), r1(p.l[1]), r1(p.a[0]), r1(p.a[1])].join('\t')); });
+        } else {
+            var hw = SIZE[f] / 300 * 100 / 2, hh = SIZE[f] / 470 * 100 / 2;
+            ids.forEach(function (id) {
+                var p = P[id];
+                if (GROUP[id]) lines.push('<!-- ' + GROUP[id] + ' -->');
+                lines.push('<div id="pos-btn-' + id + '"' + (id < 10 ? '  ' : ' ') + 'class="pos-motor-btn" style="top:' +
+                    r1(p.l[1] - hh) + '%; left:' + r1(p.l[0] - hw) + '%;" data-anchor="' + r1(p.a[0]) + ',' + r1(p.a[1]) +
+                    '" onclick="toggleTorqueAtPosition(' + id + ')">' + id + '</div>');
+            });
+        }
+        $('out').value = lines.join('\n');
+    }
+
+    function pctOf(e) {
+        var b = stage.getBoundingClientRect();
+        return [(e.clientX - b.left) / b.width * 100, (e.clientY - b.top) / b.height * 100];
+    }
+    stage.addEventListener('mousemove', function (e) {
+        var p = pctOf(e);
+        $('vl').style.left = p[0] + '%'; $('hl').style.top = p[1] + '%';
+        $('cur').textContent = fmtP(p);
+    });
+    stage.addEventListener('mouseleave', function () { $('cur').textContent = '—'; });
+
+    var drag = null;
+    function startDrag(e) {
+        e.preventDefault(); e.stopPropagation();
+        var t = e.currentTarget, id = t.dataset.id, k = t.dataset.part;
+        sel = id; part = k;
+        var p = pctOf(e);
+        drag = { id: id, k: k, dx: p[0] - P[id][k][0], dy: p[1] - P[id][k][1], el: t };
+        t.classList.add('dragging');
+        t.setPointerCapture(e.pointerId);
+        t.addEventListener('pointermove', onDrag);
+        t.addEventListener('pointerup', endDrag, { once: true });
+        render();
+    }
+    function onDrag(e) {
+        if (!drag) return;
+        var p = pctOf(e);
+        P[drag.id][drag.k] = [p[0] - drag.dx, p[1] - drag.dy];
+        render(); output();
+    }
+    function endDrag() {
+        if (!drag) return;
+        var q = P[drag.id][drag.k];
+        P[drag.id][drag.k] = [r1(q[0]), r1(q[1])];
+        drag.el.classList.remove('dragging');
+        drag.el.removeEventListener('pointermove', onDrag);
+        drag = null;
+        render(); output();
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (!sel || /textarea|select|input/i.test(e.target.tagName)) return;
+        if (e.key === 'Escape') { sel = null; $('selid').textContent = '—'; $('selwhat').textContent = '—'; render(); return; }
+        if (e.key === 'Tab') { e.preventDefault(); part = part === 'l' ? 'a' : 'l'; render(); return; }
+        var s = e.shiftKey ? 1 : 0.1;
+        var d = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key];
+        if (!d) return;
+        e.preventDefault();
+        var q = P[sel][part];
+        P[sel][part] = [r1(q[0] + d[0]), r1(q[1] + d[1])];
+        render(); output();
+    });
+
+    $('optGrid').addEventListener('change', function () { stage.classList.toggle('grid', this.checked); });
+    $('optGhost').addEventListener('change', function () { stage.classList.toggle('ghost', this.checked); });
+    $('reset').addEventListener('click', function () { if (confirm('還原成目前介面上的位置？')) load(ORIGINAL); });
+    $('fmt').addEventListener('change', output);
+    $('copy').addEventListener('click', function () {
+        var t = $('out');
+        t.select();
+        try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+        if (navigator.clipboard) navigator.clipboard.writeText(t.value).catch(function () {});
+        $('toast').textContent = '已複製';
+        setTimeout(function () { $('toast').textContent = ''; }, 1500);
+    });
+    $('img').addEventListener('error', function () {
+        $('toast').textContent = '找不到 robot_front.png：這個檔案要放在 hurocup_interface/dev/（讀 ../picture/robot_front.png）';
+    });
+
+    load(ORIGINAL);
+})();
+</script>
+</body>
+</html>

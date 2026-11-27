@@ -6,6 +6,7 @@ symlink 的問題，改成每次請求都重新讀取最新內容就沒有這個
 """
 import http.server
 import os
+import re
 import sys
 
 HUROCUP_DIR = os.path.dirname(os.path.realpath(__file__))
@@ -20,7 +21,49 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.path == '/strategy.js':
             self.serve_strategy_js()
             return
+        if self.headers.get('Range') and self.serve_range():
+            return
         super().do_GET()
+
+    def serve_range(self):
+        """支援 Range: bytes=開始-結束（單一範圍）。
+
+        瀏覽器播影片要跳到中間（首頁「比賽項目」的影片片段 #t=開始,結束）時會送 Range，
+        SimpleHTTPRequestHandler 不支援，影片就只能從頭播。只處理一般檔案的單一範圍，
+        其他情況回傳 False，交回原本的處理方式。
+        """
+        m = re.match(r'^bytes=(\d*)-(\d*)$', self.headers.get('Range', '').strip())
+        path = self.translate_path(self.path)
+        if not m or not os.path.isfile(path) or (not m.group(1) and not m.group(2)):
+            return False
+        size = os.path.getsize(path)
+        if m.group(1):
+            start = int(m.group(1))
+            end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+        else:                                   # bytes=-N：最後 N 個位元組
+            start = max(size - int(m.group(2)), 0)
+            end = size - 1
+        if start >= size or start > end:
+            self.send_response(416)
+            self.send_header('Content-Range', 'bytes */%d' % size)
+            self.end_headers()
+            return True
+        length = end - start + 1
+        self.send_response(206)
+        self.send_header('Content-Type', self.guess_type(path))
+        self.send_header('Accept-Ranges', 'bytes')
+        self.send_header('Content-Range', 'bytes %d-%d/%d' % (start, end, size))
+        self.send_header('Content-Length', str(length))
+        self.end_headers()
+        with open(path, 'rb') as f:
+            f.seek(start)
+            while length > 0:
+                chunk = f.read(min(64 * 1024, length))
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                length -= len(chunk)
+        return True
 
     def serve_strategy_js(self):
         try:

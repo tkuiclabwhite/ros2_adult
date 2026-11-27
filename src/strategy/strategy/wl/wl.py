@@ -147,13 +147,11 @@ class WeightLift(API):
 
     def walk_parameter(self, yaw, Y_COM):
         # self.sendSensorReset(True)
-        self.sendLCWalkParameter(                        
+        self.sendGaitParameter(                        
                         com_y_swing  = float(Y_COM),   #起步步態補償
-                        width_size   = float(0),  #雙腳距離
                         period_t     = int(420),  #步態頻率
                         t_dsp = float(0),
                         lift_height = float(5),
-                        stand_height = float(50), #機器人初始站姿高度
                         com_height   = float(40)  #質心高度
                     )               
 

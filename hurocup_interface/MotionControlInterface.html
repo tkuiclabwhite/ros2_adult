@@ -3,262 +3,77 @@
 
 <head>
     <meta http-equiv="Content_Type" content="text/html" charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="SHORTCUT ICON" href="./picture/icon.png">
-    <title>MotionControl</title>
+    <title>Motion Control</title>
 
+    <!-- Framer 風格 + 動畫層測試版（配色規範見 DESIGN.framer.md）：JS 邏輯全部沿用上一層 hurocup_interface/ 的原檔，
+         共用外觀與動畫、主題變數 framer.css 都在 ./design_common/；導覽列是 ./js/nav.js（data-style="framer"） -->
     <script src="./js/config.js"></script>
     <script src="./js/jquery.min.js"></script>
     <script src="./js/jquery-ui.min.js"></script>
     <script type="text/javascript" src="./js/roslib/eventemitter2.min.js"></script>
     <script type="text/javascript" src="./js/roslib/roslib.min.js"></script>
+    <!-- 展示模式：網址加 ?demo=1 才啟用，會停用 ROS 連線；必須在 Interface.js 之前 -->
+    <script src="./design_common/demo.js"></script>
+    <script type="text/javascript" src="./js/motor_spec.js"></script>
     <script type="text/javascript" src="./js/Interface.js"></script>
     <script type="text/javascript" src="./js/InterfaceTable.js"></script>
-    
-    <link rel="stylesheet" type="text/css" rel="stylesheet" href="./css/style.css">
-    <link rel="stylesheet" type="text/css" rel="stylesheet" href="./css/InterfaceTable.css">
+    <script type="text/javascript" src="./js/motor_masks.js"></script>
+    <script type="text/javascript" src="./js/robot_callouts.js"></script>
+    <script type="text/javascript" src="./js/conv_copy.js"></script>
+    <script type="text/javascript" src="./design_common/table-unsaved.js"></script>
 
-    <style>
-        /* 六顆部位按鈕平分 460px 後每顆約 73px。維持預設字級，改為取消左右 padding
-           讓 right_hand 這種較長的標籤放得下；仍超出時由 overflow 裁掉而非撐破版面。
-           註：style.css 裡的是 #button_choose（id 選擇器），HTML 用的是 class，
-           那組樣式從來沒生效過，所以這裡才需要另外定義。 */
-        .button_choose {
-            padding: 3px 0;
-            text-align: center;
-            overflow: hidden;
-            white-space: nowrap;
-        }
+    <!-- 版面（寬度、定位）沿用原本兩支，外觀由 design_common + 主題變數覆寫 -->
+    <link rel="stylesheet" type="text/css" href="./css/style.css">
+    <link rel="stylesheet" type="text/css" href="./css/InterfaceTable.css">
+    <link rel="stylesheet" type="text/css" href="./design_common/base.css">
+    <link rel="stylesheet" type="text/css" href="./design_common/motion-control.css">
+    <link rel="stylesheet" type="text/css" href="./design_common/framer.css">
+    <link rel="stylesheet" type="text/css" href="./design_common/palettes.css">
+    <!-- 色調：要在頁面畫出來之前套用，所以同步載入 -->
+    <script src="./design_common/palette.js"></script>
+    <link rel="stylesheet" type="text/css" href="./design_common/motion.css">
+    <link rel="stylesheet" type="text/css" href="./design_common/status.css">
+    <link rel="stylesheet" type="text/css" href="./design_common/enhance.css">
+    <!-- Inter 字體；離線時會自動退回系統字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <!-- 動畫層：只觀察畫面加 class，拿掉不影響功能 -->
+    <script src="./design_common/motion.js" defer></script>
+    <!-- 原生下拉框換成可自訂外觀的版本（原 select 仍保留，值照舊） -->
+    <script src="./design_common/select.js" defer></script>
+    <!-- 連線狀態：未連線 / 連線中 / 已連線 / 連線中斷 -->
+    <script src="./design_common/status.js" defer></script>
+    <!-- 馬達條狀圖、人形圖連動 / 扭力關閉長按確認 / 快捷鍵與儲存視窗 -->
+    <script src="./design_common/motor-table.js" defer></script>
+    <script src="./design_common/torque-hold.js" defer></script>
+    <script src="./design_common/ux.js" defer></script>
 
-        .button{
-            width: 1500px;
-        }
-        
-        /* --- 1. 初始狀態 (OFF - 待機模式) --- */
-        .neon-btn {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            position: relative;
-            width: 100%;
-            height: 60px;
-            font-size: 24px;
-            font-weight: bold;
-            text-transform: uppercase; /* 強制大寫 */
-            color: #03e9f4;            /* 霓虹青色文字 */
-            background: transparent;   /* 背景透明 */
-            border: 2px solid #03e9f4; /* 青色邊框 */
-            border-radius: 5px;        /* 輕微圓角 */
-            cursor: pointer;
-            letter-spacing: 4px;       /* 字距拉開，增加氣勢 */
-            
-            /* 製造文字和邊框的微弱光暈 */
-            text-shadow: 0 0 5px #03e9f4;
-            box-shadow: 0 0 5px #03e9f4;
-            
-            transition: 0.5s;          /* 過渡時間稍微拉長，更有呼吸感 */
-            overflow: hidden;          /* 隱藏溢出的光芒 */
-        }
-
-        /* 滑鼠移上去的特效 (Hover) - 增加互動感 */
-        .neon-btn:hover {
-            background: #03e9f4;
-            color: #050505;
-            box-shadow: 0 0 5px #03e9f4,
-                        0 0 25px #03e9f4,
-                        0 0 50px #03e9f4,
-                        0 0 200px #03e9f4;
-        }
-
-        /* --- 2. 啟動狀態 (ON - 激活模式) --- */
-        .neon-btn.active {
-            background-color: #03e9f4; /* 變實心 */
-            color: #050505;            /* 文字變黑 */
-            border-color: #03e9f4;
-            
-            /* 這裡是最帥的地方：四層陰影疊加，製造強烈光爆感 */
-            box-shadow: 0 0 10px #03e9f4, 
-                        0 0 40px #03e9f4, 
-                        0 0 80px #03e9f4;
-            
-            /* 讓按鈕稍微亮一點，並保持這個狀態 */
-            transform: scale(1.05);    /* 稍微放大，表示能量充滿 */
-        }
-        /* 單顆控制按鈕基礎樣式 */
-.btn-single-torque {
-    width: 80px;
-    font-weight: bold;
-    color: white;
-    border: 2px solid transparent;
-    border-radius: 3px;
-    cursor: pointer;
-    padding: 3px;
-    margin-right: 10px;
-    transition: 0.3s;
-    opacity: 0.6; /* 未按下時稍微透明 */
-}
-
-/* 開啟 (ON) 的顏色 */
-.btn-on {
-    background-color: #00D600;
-}
-
-/* 關閉 (OFF) 的顏色 */
-.btn-off {
-    background-color: #D60000;
-}
-
-/* 亮起狀態 (最後按下) */
-.btn-single-torque.active {
-    opacity: 1;
-    border-color: white;
-    box-shadow: 0 0 15px currentColor; /* 根據背景色產生對應光暈 */
-    transform: scale(1.05);
-}
-
-        .strategy-box {
-            display: inline-block;
-            background-color: #222;
-            border: 1px solid #444;
-            border-radius: 5px;
-            padding: 8px 20px;
-            box-shadow: inset 0 0 10px #000;
-            text-align: center;
-            min-width: 120px;
-        }
-
-        .strategy-label {
-            color: #888;
-            font-size: 12px;
-            text-transform: uppercase;
-            display: block;
-            margin-bottom: 3px;
-        }
-
-        #current-strategy-name {
-            color: #00D600;
-            font-family: 'Consolas', 'Monaco', monospace;
-            font-size: 22px;
-            font-weight: bold;
-            text-shadow: 0 0 8px rgba(0, 214, 0, 0.5);
-        }
-
-        .robot-overlay-container {
-            position: relative;
-            display: inline-block;
-        }
-
-        .pos-motor-btn {
-            position: absolute;
-            width: 28px;
-            height: 28px;
-            background-color: rgba(255, 0, 0, 0.4);
-            border: 2px solid #ff4d4d;
-            border-radius: 50%;
-            color: black;
-            font-weight: bold;
-            font-size: 12px;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            z-index: 10;
-            user-select: none;
-        }
-
-        .pos-motor-btn.torque-on {
-            background-color: rgba(0, 255, 0, 0.6);
-            border-color: #00ff00;
-            box-shadow: 0 0 15px #00ff00;
-            color: black;
-        }
-
-        .pos-motor-btn:hover {
-            transform: scale(1.2);
-            background-color: rgba(3, 233, 244, 0.5);
-        }
-
-        #history-panel {
-            width: 160px;
-            height: 110px;
-            flex-shrink: 0;
-            background: rgba(20, 30, 33, 0.95);
-            border: 1px solid #444;
-            border-radius: 5px;
-            padding: 6px 8px;
-            font-family: 'Consolas', 'Monaco', monospace;
-            font-size: 12px;
-        }
-
-        #history-panel .hp-title {
-            color: #888;
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            text-align: center;
-            border-bottom: 1px solid #333;
-            padding-bottom: 4px;
-            margin-bottom: 4px;
-        }
-
-        #history-list { max-height: 80px; overflow-y: auto; }
-        #history-list .hp-item        { color: #555;    padding: 1px 4px; }
-        #history-list .hp-item-undo   { color: #03e9f4; padding: 1px 4px; }
-        #history-list .hp-now         { color: #00D600; text-align: center; border-top: 1px solid #00D600; border-bottom: 1px solid #00D600; margin: 3px 0; padding: 1px 0; font-size: 10px; letter-spacing: 2px; }
-        #history-list .hp-item-redo   { color: #ffaa00; padding: 1px 4px; }
-        #history-list .hp-item-future { color: #554400; padding: 1px 4px; }
-        #history-list .hp-empty       { color: #444;    text-align: center; padding: 4px; }
-
-        /* ===== Calculator ===== */
-        #calc-panel {
-            clear: both; margin-top: 8px; padding: 6px;
-            background: rgba(8,16,18,0.97); border: 1px solid #03e9f4;
-            border-radius: 5px; width: 222px;
-        }
-        #calc-display {
-            width: 100%; box-sizing: border-box;
-            background: #000; color: #03e9f4;
-            font-size: 15px; font-family: monospace;
-            text-align: right; padding: 3px 6px;
-            border: 1px solid #03e9f4; margin-bottom: 4px;
-        }
-        .cb { height: 30px; margin: 0; font-size: 14px; cursor: pointer;
-              background: rgba(46,58,61,0.9); color: #ddd;
-              border: 1px solid #444; border-radius: 3px; }
-        .cb:hover { background: rgba(3,233,244,0.25); border-color: #03e9f4; }
-        .cb-op  { color: #03e9f4; }
-        .cb-clr { color: #ff5555; font-weight: bold; }
-        .cb-eq  { background: #03e9f4; color: #050505; font-weight: bold; }
-        .cb-eq:hover { background: #00b8c4; }
-        .cb-cnv { width: 108px; height: 26px; margin: 2px 1px; font-size: 11px; cursor: pointer;
-                  background: rgba(46,58,61,0.9); color: #ffaa00;
-                  border: 1px solid #664400; border-radius: 3px; }
-        .cb-cnv:hover { background: rgba(255,170,0,0.25); border-color: #ffaa00; }
-
-    </style>
+    <!-- 頁面外觀在 ./design_common/motion-control.css（各主題共用） -->
     <script src="../src/strategy/strategy/strategy.js"></script>
-    <script src="./js/nav.js"></script>
+    <script src="./js/nav.js" data-style="framer"></script>
 </head>
 
 <body>
     <ul id="mainnav"></ul>
-    <div style="padding-left: 30px; height: 100px; width: 1010px;">
-        <div style="height: 30px;">
-            <p id="connected" style="color:#00D600; display:none; font-size: 20px; margin: 0;">
-                Connected
-            </p>
+    <div id="page-header">
+        <div>
+            <span class="eyebrow">HuroCup · Motion</span>
+            <h1 id="page-title"><span class="title-mark"></span><span class="title-text">Motion Control</span></h1>
         </div>
-        <div class="strategy-box" style="margin-top: 10px;">
+        <div class="strategy-box">
             <span class="strategy-label">Strategy</span>
             <span id="current-strategy-name">---</span>
         </div>
+        <p id="connected" style="display:none;">Connected</p>
     </div>
 
     <form id="childform" name="childform">
         <div id="container">
 			<div style="margin-left: 180px;">
 				<input type="text" id="filename" name="filename" value="Your_File_Name" style="width: 179px;">
-				<input type="button" id="SaveButton" value="Save" style="width:80px;" disabled="disabled">
+				<input type="button" id="SaveButton" class="btn-primary" value="Save" style="width:80px;" disabled="disabled">
 				<input type="button" id="ReadButton" value="Read" onclick="Read();" style="width:80px;" disabled="disabled">
 				<input type="button" id="SaveStandButton" value="SaveStand" style="width:80px;" disabled="disabled">
 				<input type="button" id="ReadStandButton" value="ReadStand" onclick="ReadStand();" style="width:80px;" disabled="disabled">
@@ -275,21 +90,19 @@
                     <div style="width: 800px; margin-top: 8px; margin-bottom: 16px;">
                         ID: <input type="text" id="SendID" value=-1 style="width:50px;">
                         Sector: <input type="text" id="Sector" value=-1 style="width:50px;">
-                        <input type="button" id="SendButton" value="Send" onclick="Send();" style="width:80px;" disabled="disabled">
+                        <input type="button" id="SendButton" class="btn-primary" value="Send" onclick="Send();" style="width:80px;" disabled="disabled">
                         <input type="checkbox" id="Locked29" value="Locked" onclick="Locked();" checked>Locked 29
                         <input type="checkbox" id="Lockedstand" value="LockedStand" onclick="Locked2()" checked>Locked Stand
                         <input type="button" id="executeButton" value="execute" onclick="execute();" style="width:80px; margin-left:5px;" disabled="disabled">
-                        <!-- stand 與 Head 2048 上下疊，Head 2048 不依賴 Sector，所以一開始就可按 -->
-                        <span style="display: inline-flex; flex-direction: column; gap: 4px; vertical-align: top;">
-                            <input type="button" id="standButton" value="stand" onclick="stand();" style="width:80px;" disabled="disabled">
-                            <input type="button" id="headCenterButton" value="Head 2048" onclick="HeadCenter();" style="width:80px;" title="頭部三顆 (ID 28, 29, 30) 回到 2048">
-                        </span>
+                        <input type="button" id="standButton" value="stand" onclick="stand();" style="width:80px;" disabled="disabled">
                     </div>
 
-                    <div style="width: 800px; margin-bottom: 16px;">
+                    <div style="width: 800px; margin-bottom: 16px; position: relative;">
                         <input type="button" id="undoButton" value="↩ Undo" onclick="undoAction();" style="width:80px;" disabled="disabled">
                         <input type="button" id="redoButton" value="↪ Redo" onclick="redoAction();" style="width:80px;" disabled="disabled">
                         <input type="button" id="clearHistoryButton" value="Clear History" onclick="clearHistoryAction();" style="width:100px; margin-left:10px;" disabled="disabled">
+                        <!-- Head 2048：可按 / 不可按跟 stand 同步（未連線、執行中都鎖住，見 Interface.js） -->
+                        <input type="button" id="headCenterButton" value="Head 2048" onclick="HeadCenter();" style="width:80px; position:absolute; left:562px; top:0;" title="頭部三顆 (ID 28, 29, 30) 回到 2048">
                     </div>
 
                     <div style="width: 800px; margin-bottom: 16px;">
@@ -312,7 +125,7 @@
                                 </select>
                             </td>
                             <td>
-                                <button type="button" style="width:110px ;height:25px;" id="changeAddressButton" onclick="enterAddress()">Enter Address</button>
+                                <button type="button" class="btn-primary" style="width:120px;" id="changeAddressButton" onclick="enterAddress()">Enter Address</button>
                             </td>
                         </tr>
                     </table>
@@ -361,12 +174,12 @@
                     </div>
                 </div>
 
-                <section style=" float: left; margin-left: 20px; margin-top: 10px;">
-                    <input type="radio" name="List" value="0" onclick="MotionList(this.value);" checked> MotionList
-                    <input type="radio" name="List" value="1" onclick="MotionList(this.value);"> RelativePosition
-                    <input type="radio" name="List" value="2" onclick="MotionList(this.value);"> RelativeSpeed
-                    <input type="radio" name="List" value="3" onclick="MotionList(this.value);"> AbsolutePosition
-                    <input type="radio" name="List" value="4" onclick="MotionList(this.value);"> AbsoluteSpeed
+                <section id="list-switch" class="seg" style=" float: left; margin-left: 20px; margin-top: 10px;">
+                    <label class="seg-item"><input type="radio" name="List" value="0" onclick="MotionList(this.value);" checked><span>MotionList</span></label>
+                    <label class="seg-item"><input type="radio" name="List" value="1" onclick="MotionList(this.value);"><span>RelativePosition</span></label>
+                    <label class="seg-item"><input type="radio" name="List" value="2" onclick="MotionList(this.value);"><span>RelativeSpeed</span></label>
+                    <label class="seg-item"><input type="radio" name="List" value="3" onclick="MotionList(this.value);"><span>AbsolutePosition</span></label>
+                    <label class="seg-item"><input type="radio" name="List" value="4" onclick="MotionList(this.value);"><span>AbsoluteSpeed</span></label>
                 </section>
 
                 <div class="box" id="MotionList" style="display: initial; overflow-x : scroll; overflow-y : hidden">
@@ -583,7 +396,7 @@
                         <option value="rc">rc</option>
                     </select>
                     Sector:&nbsp;<input type="text" id="import_sector" value="-1" style="width:50px;">
-                    <input type="button" id="importSectorButton" value="Import Sector" onclick="ImportSector();" style="width:110px; margin-left:5px;" disabled="disabled">
+                    <input type="button" id="importSectorButton" class="btn-primary" value="Import Sector" onclick="ImportSector();" style="width:110px; margin-left:5px;" disabled="disabled">
                     <span id="import_status"></span>
                 </div>
             </div>
@@ -592,59 +405,64 @@
             <div id="robotpic">
                 <div style="float: left; height: 470px; width: 300px;">
                     <button type="button" id="TorqueButton" onclick="TorqueSwitch();" class="neon-btn">扭力狀態</button>
-                    <div id="robot-container" class="robot-overlay-container">
-                        <img src="./picture/towen.webp" style="width: 300px; height: 470px; border: solid black 2px;">
+                    <div id="robot-container" class="robot-overlay-container" data-spotlight data-xray="./picture/robot_xray.png">
+                        <img src="./picture/robot_front.png" class="robot-photo" alt="robot">
                         <!-- 左手 -->
-                        <div id="pos-btn-1"  class="pos-motor-btn" style="top:8%; left:67%;" onclick="toggleTorqueAtPosition(1)">1</div>
-                        <div id="pos-btn-2"  class="pos-motor-btn" style="top:16%; left:86%;" onclick="toggleTorqueAtPosition(2)">2</div>
-                        <div id="pos-btn-3"  class="pos-motor-btn" style="top:25%; left:86%;" onclick="toggleTorqueAtPosition(3)">3</div>
-                        <div id="pos-btn-4"  class="pos-motor-btn" style="top:33%; left:86%;" onclick="toggleTorqueAtPosition(4)">4</div>
-                        <div id="pos-btn-5"  class="pos-motor-btn" style="top:38%; left:86%;" onclick="toggleTorqueAtPosition(5)">5</div>
-                        <div id="pos-btn-6"  class="pos-motor-btn" style="top:43%; left:86%;" onclick="toggleTorqueAtPosition(6)">6</div>
-                        <div id="pos-btn-7"  class="pos-motor-btn" style="top:48%; left:86%;" onclick="toggleTorqueAtPosition(7)">7</div>
+                        <div id="pos-btn-1"  class="pos-motor-btn" style="top:9.2%; left:87.2%;" data-anchor="63.8,18.8" onclick="toggleTorqueAtPosition(1)">1</div>
+                        <div id="pos-btn-2"  class="pos-motor-btn" style="top:16.2%; left:87.2%;" data-anchor="70.5,19.9" onclick="toggleTorqueAtPosition(2)">2</div>
+                        <div id="pos-btn-3"  class="pos-motor-btn" style="top:23.2%; left:87.2%;" data-anchor="70.5,24.9" onclick="toggleTorqueAtPosition(3)">3</div>
+                        <div id="pos-btn-4"  class="pos-motor-btn" style="top:30.2%; left:87.2%;" data-anchor="70.5,32.8" onclick="toggleTorqueAtPosition(4)">4</div>
+                        <div id="pos-btn-5"  class="pos-motor-btn" style="top:37.2%; left:87.2%;" data-anchor="70.7,37.7" onclick="toggleTorqueAtPosition(5)">5</div>
+                        <div id="pos-btn-6"  class="pos-motor-btn" style="top:44.2%; left:87.2%;" data-anchor="70.8,44.1" onclick="toggleTorqueAtPosition(6)">6</div>
+                        <div id="pos-btn-7"  class="pos-motor-btn" style="top:51.2%; left:87.2%;" data-anchor="70.6,49.5" onclick="toggleTorqueAtPosition(7)">7</div>
                         <!-- 右手 -->
-                        <div id="pos-btn-8"  class="pos-motor-btn" style="top:8%; left:26%;" onclick="toggleTorqueAtPosition(8)">8</div>
-                        <div id="pos-btn-9"  class="pos-motor-btn" style="top:16%; left:7%;" onclick="toggleTorqueAtPosition(9)">9</div>
-                        <div id="pos-btn-10" class="pos-motor-btn" style="top:25%; left:7%;" onclick="toggleTorqueAtPosition(10)">10</div>
-                        <div id="pos-btn-11" class="pos-motor-btn" style="top:33%; left:7%;" onclick="toggleTorqueAtPosition(11)">11</div>
-                        <div id="pos-btn-12" class="pos-motor-btn" style="top:38%; left:7%;"  onclick="toggleTorqueAtPosition(12)">12</div>
-                        <div id="pos-btn-13" class="pos-motor-btn" style="top:43%; left:7%;"  onclick="toggleTorqueAtPosition(13)">13</div>
-                        <div id="pos-btn-14" class="pos-motor-btn" style="top:48%; left:7%;"  onclick="toggleTorqueAtPosition(14)">14</div>
+                        <div id="pos-btn-8"  class="pos-motor-btn" style="top:9.2%; left:4.2%;" data-anchor="36,18.8" onclick="toggleTorqueAtPosition(8)">8</div>
+                        <div id="pos-btn-9"  class="pos-motor-btn" style="top:16.2%; left:4.2%;" data-anchor="29.3,19.9" onclick="toggleTorqueAtPosition(9)">9</div>
+                        <div id="pos-btn-10" class="pos-motor-btn" style="top:23.2%; left:4.2%;" data-anchor="29.3,24.9" onclick="toggleTorqueAtPosition(10)">10</div>
+                        <div id="pos-btn-11" class="pos-motor-btn" style="top:30.2%; left:4.2%;" data-anchor="29.2,32.8" onclick="toggleTorqueAtPosition(11)">11</div>
+                        <div id="pos-btn-12" class="pos-motor-btn" style="top:37.2%; left:4.2%;" data-anchor="29.1,37.7"  onclick="toggleTorqueAtPosition(12)">12</div>
+                        <div id="pos-btn-13" class="pos-motor-btn" style="top:44.2%; left:4.2%;" data-anchor="29,44.1"  onclick="toggleTorqueAtPosition(13)">13</div>
+                        <div id="pos-btn-14" class="pos-motor-btn" style="top:51.2%; left:4.2%;" data-anchor="29.2,49.5"  onclick="toggleTorqueAtPosition(14)">14</div>
                         <!-- 腰 -->
-                        <div id="pos-btn-15" class="pos-motor-btn" style="top:27%; left:47%;" onclick="toggleTorqueAtPosition(15)">15</div>
+                        <div id="pos-btn-15" class="pos-motor-btn" style="top:41%; left:45.6%;" data-anchor="49.9,30.6" onclick="toggleTorqueAtPosition(15)">15</div>
                         <!-- 左腿 -->
-                        <div id="pos-btn-16" class="pos-motor-btn" style="top:43%; left:53%;" onclick="toggleTorqueAtPosition(16)">16</div>
-                        <div id="pos-btn-17" class="pos-motor-btn" style="top:43%; left:64%;" onclick="toggleTorqueAtPosition(17)">17</div>
-                        <div id="pos-btn-18" class="pos-motor-btn" style="top:52%; left:64%;" onclick="toggleTorqueAtPosition(18)">18</div>
-                        <div id="pos-btn-19" class="pos-motor-btn" style="top:67%; left:64%;" onclick="toggleTorqueAtPosition(19)">19</div>
-                        <div id="pos-btn-20" class="pos-motor-btn" style="top:77%; left:64%;" onclick="toggleTorqueAtPosition(20)">20</div>
-                        <div id="pos-btn-21" class="pos-motor-btn" style="top:84%; left:64%;" onclick="toggleTorqueAtPosition(21)">21</div>
+                        <div id="pos-btn-16" class="pos-motor-btn" style="top:58.2%; left:87.2%;" data-anchor="61.8,44.5" onclick="toggleTorqueAtPosition(16)">16</div>
+                        <div id="pos-btn-17" class="pos-motor-btn" style="top:65.2%; left:87.2%;" data-anchor="62.6,49.7" onclick="toggleTorqueAtPosition(17)">17</div>
+                        <div id="pos-btn-18" class="pos-motor-btn" style="top:72.2%; left:87.2%;" data-anchor="62.5,54.6" onclick="toggleTorqueAtPosition(18)">18</div>
+                        <div id="pos-btn-19" class="pos-motor-btn" style="top:79.2%; left:87.2%;" data-anchor="62.5,71.6" onclick="toggleTorqueAtPosition(19)">19</div>
+                        <div id="pos-btn-20" class="pos-motor-btn" style="top:86.2%; left:87.2%;" data-anchor="61.1,82.1" onclick="toggleTorqueAtPosition(20)">20</div>
+                        <div id="pos-btn-21" class="pos-motor-btn" style="top:93.2%; left:87.2%;" data-anchor="62.4,96.6" onclick="toggleTorqueAtPosition(21)">21</div>
                         <!-- 右腿 -->
-                        <div id="pos-btn-22" class="pos-motor-btn" style="top:43%; left:42%;" onclick="toggleTorqueAtPosition(22)">22</div>
-                        <div id="pos-btn-23" class="pos-motor-btn" style="top:43%; left:30%;" onclick="toggleTorqueAtPosition(23)">23</div>
-                        <div id="pos-btn-24" class="pos-motor-btn" style="top:52%; left:30%;" onclick="toggleTorqueAtPosition(24)">24</div>
-                        <div id="pos-btn-25" class="pos-motor-btn" style="top:67%; left:30%;" onclick="toggleTorqueAtPosition(25)">25</div>
-                        <div id="pos-btn-26" class="pos-motor-btn" style="top:77%; left:30%;" onclick="toggleTorqueAtPosition(26)">26</div>
-                        <div id="pos-btn-27" class="pos-motor-btn" style="top:84%; left:30%;" onclick="toggleTorqueAtPosition(27)">27</div>
+                        <div id="pos-btn-22" class="pos-motor-btn" style="top:58.2%; left:4.2%;" data-anchor="38,44.5" onclick="toggleTorqueAtPosition(22)">22</div>
+                        <div id="pos-btn-23" class="pos-motor-btn" style="top:65.2%; left:4.2%;" data-anchor="37.2,49.7" onclick="toggleTorqueAtPosition(23)">23</div>
+                        <div id="pos-btn-24" class="pos-motor-btn" style="top:72.2%; left:4.2%;" data-anchor="37.2,54.6" onclick="toggleTorqueAtPosition(24)">24</div>
+                        <div id="pos-btn-25" class="pos-motor-btn" style="top:79.2%; left:4.2%;" data-anchor="37.3,71.6" onclick="toggleTorqueAtPosition(25)">25</div>
+                        <div id="pos-btn-26" class="pos-motor-btn" style="top:86.2%; left:4.2%;" data-anchor="38.6,82.1" onclick="toggleTorqueAtPosition(26)">26</div>
+                        <div id="pos-btn-27" class="pos-motor-btn" style="top:93.2%; left:4.2%;" data-anchor="37.4,96.6" onclick="toggleTorqueAtPosition(27)">27</div>
                         <!-- 頭部 -->
-                        <div id="pos-btn-28" class="pos-motor-btn" style="top:9%; left:47%;" onclick="toggleTorqueAtPosition(28)">28</div>
-                        <div id="pos-btn-29" class="pos-motor-btn" style="top:3%; left:47%;" onclick="toggleTorqueAtPosition(29)">29</div>
-                        <div id="pos-btn-30" class="pos-motor-btn" style="top:3%; left:35%;" onclick="toggleTorqueAtPosition(30)">30</div>
+                        <div id="pos-btn-28" class="pos-motor-btn" style="top:7.4%; left:30.7%;" data-anchor="49.9,14.1" onclick="toggleTorqueAtPosition(28)">28</div>
+                        <div id="pos-btn-29" class="pos-motor-btn" style="top:0.4%; left:30.7%;" data-anchor="49.9,10" onclick="toggleTorqueAtPosition(29)">29</div>
+                        <div id="pos-btn-30" class="pos-motor-btn" style="top:0.4%; left:60.7%;" data-anchor="49.9,6.5" onclick="toggleTorqueAtPosition(30)">30</div>
                     </div>
-                                    <div id="robotpic" style="margin-left: 0px; background-color: rgba(46, 58, 61, 0.637); padding: 8px; border-radius: 5px;">
-                <div style="float: left; margin-left: 70px;">
-                    X_Series&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Pro_Series
-                </div>
-                <div style="float: left;margin-top: 10px;">
-                    Position: &nbsp;<input type="text" id="X_series_position" value=10 style="width:50px;margin-left: 5px;" onclick="Position();" onkeydown="if (event.key === 'Enter') Position(this.value)">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                    <input type="text" id="Pro_series_position" value=742 style="width:50px;margin-left: 12px;" onclick="PositionReverse();" onkeydown="if (event.key === 'Enter') PositionReverse();">
-                </div>
-                <div style="float: left;">
-                    Speed &nbsp;&nbsp;&nbsp;: &nbsp;<input type="text" id="X_series_speed" value=10 style="width:50px;margin-left: 4px;" onclick="Speed();" onkeydown="if (event.key === 'Enter') Speed(this.value)">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                    <input type="text" id="Pro_series_speed" value=696 style="width:50px;margin-left: 12px" onclick="SpeedReverse();" onkeydown="if (event.key === 'Enter') SpeedReverse();">
-                </div>
+                                    <div id="robotpic" class="card" style="margin-left: 0px;">
+                <!-- 馬達刻度換算：X = XM540/XM430，H42 = H42-20-S300-R，H54 = H54-100-S500-R（規格見 js/motor_spec.js） -->
+                <table class="conv-table">
+                    <tr><th></th><th>X</th><th>H42</th><th>H54</th></tr>
+                    <tr>
+                        <td>Position</td>
+                        <td><input type="text" id="X_series_position" value=10 onclick="Position();" onkeydown="if (event.key === 'Enter') Position()"></td>
+                        <td><input type="text" id="Pro_series_position" value=742 onclick="PositionReverse();" onkeydown="if (event.key === 'Enter') PositionReverse();"></td>
+                        <td><input type="text" id="H54_series_position" value=1225 onclick="PositionH54Reverse();" onkeydown="if (event.key === 'Enter') PositionH54Reverse();"></td>
+                    </tr>
+                    <tr>
+                        <td>Speed</td>
+                        <td><input type="text" id="X_series_speed" value=10 onclick="Speed();" onkeydown="if (event.key === 'Enter') Speed()"></td>
+                        <td><input type="text" id="Pro_series_speed" value=696 onclick="SpeedReverse();" onkeydown="if (event.key === 'Enter') SpeedReverse();"></td>
+                        <td><input type="text" id="H54_series_speed" value=1149 onclick="SpeedH54Reverse();" onkeydown="if (event.key === 'Enter') SpeedH54Reverse();"></td>
+                    </tr>
+                </table>
                 <div style="clear:both; margin-top:6px;">
-                    <button type="button" onclick="toggleCalc();" style="font-size:11px; padding:2px 10px; background:rgba(3,233,244,0.1); color:#03e9f4; border:1px solid #03e9f4; border-radius:3px; cursor:pointer;">☰ Calc</button>
+                    <button type="button" onclick="toggleCalc();" class="btn-outline" style="font-size:12px; padding:4px 12px;">☰ Calculator</button>
                 </div>
                 </div>
                 </div>
@@ -661,15 +479,15 @@
                 <input type="button" id="btn_right_leg" class="button_choose" onclick="Torque_Choose('right_leg');" value="right_leg" style="flex: 1; min-width: 0;">
                 <input type="button" id="btn_head" class="button_choose" onclick="Torque_Choose('head');" value="head" style="flex: 1; min-width: 0;">
             </div>
-            <div style="margin-top: 8px; margin-bottom: 8px; padding: 5px; background-color: rgba(46, 58, 61, 0.8); border-radius: 5px; color: white; display: flex; align-items: center; justify-content: center; width: 100%; box-sizing: border-box;">
-                <span style="font-weight: bold; margin-right: 10px;">單顆控制 ID:</span>
-                <input type="text" id="single_motor_id" value="1" style="width: 40px; text-align: center; font-weight: bold; margin-right: 15px;">
-                
+            <div id="single-ctrl" class="panel">
+                <span class="caption">單顆控制 ID</span>
+                <input type="text" id="single_motor_id" value="1">
+
                 <input type="button" id="btn_single_on" value="開啟 (ON)" onclick="SetSingleTorque(1);" class="btn-single-torque btn-on">
                 <input type="button" id="btn_single_off" value="關閉 (OFF)" onclick="SetSingleTorque(0);" class="btn-single-torque btn-off">
             </div>
-            <div style="background-color: rgba(46, 58, 61, 0.637); padding: 5px;">
-                <div style="display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; width: 450px;">
+            <div id="motor-groups" class="panel">
+                <div class="motor-row">
                     <div id="div_wrapper_left_hand" class="motor-group">
                         <div class="header" id="header_left_hand">LEFT HAND</div>
                         <table>
@@ -713,7 +531,7 @@
                     </div>
                 </div>
 
-                <div style="display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; width: 450px; margin-top: 20px;">
+                <div class="motor-row">
                     
                     <div id="div_wrapper_left_leg" class="motor-group">
                         <div class="header" id="header_left_leg">LEFT LEG</div>
@@ -756,21 +574,21 @@
                             </tbody>
                         </table>
                     </div>
-                    <div style="display: flex; justify-content: center; width: 100%; margin-top: 15px; margin-bottom: 10px;">
-                    <input type="button" id="btn_copy_to_abs" value="Copy To Absolute" onclick="CopyToAbsolute();" style="width: 140px; font-weight:bold; background-color:#03e9f4; color:#050505; border-radius:5px; cursor:pointer; padding: 5px;">
-                    <input type="button" id="btn_copy_selected" value="Copy Selected →" onclick="ShowCopySelectedPanel();" style="width: 140px; font-weight:bold; background-color:#ff8c00; color:#fff; border-radius:5px; cursor:pointer; padding: 5px; margin-left: 8px;">
+                    <div id="copy-actions">
+                    <input type="button" id="btn_copy_to_abs" class="btn-primary" value="Copy To Absolute" onclick="CopyToAbsolute();">
+                    <input type="button" id="btn_copy_selected" class="btn-outline" value="Copy Selected →" onclick="ShowCopySelectedPanel();">
                 </div>
-                <div id="copy_selected_panel" style="display:none; background:rgba(30,40,44,0.97); border:1px solid #ff8c00; border-radius:7px; padding:10px; margin: 4px 0 8px 0; width:100%; box-sizing:border-box;">
-                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
-                        <span style="color:#ff8c00; font-weight:bold;">Target Row ID:</span>
-                        <input type="text" id="copy_target_id" value="-1" style="width:50px; text-align:center; font-weight:bold;">
-                        <input type="button" value="全選" onclick="toggleAllCopyCheckboxes(true);" style="width:50px; background:#555; color:#fff; border-radius:3px; cursor:pointer;">
-                        <input type="button" value="全不選" onclick="toggleAllCopyCheckboxes(false);" style="width:55px; background:#555; color:#fff; border-radius:3px; cursor:pointer;">
-                        <input type="button" value="Execute" onclick="CopySelectedToRow();" style="width:65px; font-weight:bold; background:#ff8c00; color:#fff; border-radius:3px; cursor:pointer;">
+                <div id="copy_selected_panel" style="display:none;">
+                    <div class="row">
+                        <span class="caption" style="text-transform:none; color:var(--color-carbon);">Target Row ID</span>
+                        <input type="text" id="copy_target_id" value="-1">
+                        <input type="button" value="全選" onclick="toggleAllCopyCheckboxes(true);" style="width:56px;">
+                        <input type="button" value="全不選" onclick="toggleAllCopyCheckboxes(false);" style="width:64px;">
+                        <input type="button" value="Execute" class="btn-primary" onclick="CopySelectedToRow();" style="width:76px; font-weight:600;">
                     </div>
                     <div style="display:flex; flex-wrap:wrap; gap:12px;">
                         <div>
-                            <span style="color:#7ecfff; font-weight:bold; cursor:pointer;" onclick="toggleGroupCopy('left_hand')">LEFT HAND</span><br>
+                            <span class="copy-group-label" onclick="toggleGroupCopy('left_hand')">LEFT HAND</span><br>
                             <label><input type="checkbox" class="copy_motor_cb" data-group="left_hand" value="1"> M1</label>
                             <label><input type="checkbox" class="copy_motor_cb" data-group="left_hand" value="2"> M2</label>
                             <label><input type="checkbox" class="copy_motor_cb" data-group="left_hand" value="3"> M3</label>
@@ -780,7 +598,7 @@
                             <label><input type="checkbox" class="copy_motor_cb" data-group="left_hand" value="7"> M7</label>
                         </div>
                         <div>
-                            <span style="color:#7ecfff; font-weight:bold; cursor:pointer;" onclick="toggleGroupCopy('right_hand')">RIGHT HAND</span><br>
+                            <span class="copy-group-label" onclick="toggleGroupCopy('right_hand')">RIGHT HAND</span><br>
                             <label><input type="checkbox" class="copy_motor_cb" data-group="right_hand" value="8"> M8</label>
                             <label><input type="checkbox" class="copy_motor_cb" data-group="right_hand" value="9"> M9</label>
                             <label><input type="checkbox" class="copy_motor_cb" data-group="right_hand" value="10"> M10</label>
@@ -790,11 +608,11 @@
                             <label><input type="checkbox" class="copy_motor_cb" data-group="right_hand" value="14"> M14</label>
                         </div>
                         <div>
-                            <span style="color:#7ecfff; font-weight:bold; cursor:pointer;" onclick="toggleGroupCopy('waist')">WAIST</span><br>
+                            <span class="copy-group-label" onclick="toggleGroupCopy('waist')">WAIST</span><br>
                             <label><input type="checkbox" class="copy_motor_cb" data-group="waist" value="15"> M15</label>
                         </div><br>
                         <div>
-                            <span style="color:#7ecfff; font-weight:bold; cursor:pointer;" onclick="toggleGroupCopy('left_leg')">LEFT LEG</span><br>
+                            <span class="copy-group-label" onclick="toggleGroupCopy('left_leg')">LEFT LEG</span><br>
                             <label><input type="checkbox" class="copy_motor_cb" data-group="left_leg" value="16"> M16</label>
                             <label><input type="checkbox" class="copy_motor_cb" data-group="left_leg" value="17"> M17</label>
                             <label><input type="checkbox" class="copy_motor_cb" data-group="left_leg" value="18"> M18</label>
@@ -803,7 +621,7 @@
                             <label><input type="checkbox" class="copy_motor_cb" data-group="left_leg" value="21"> M21</label>
                         </div>
                         <div>
-                            <span style="color:#7ecfff; font-weight:bold; cursor:pointer;" onclick="toggleGroupCopy('right_leg')">RIGHT LEG</span><br>
+                            <span class="copy-group-label" onclick="toggleGroupCopy('right_leg')">RIGHT LEG</span><br>
                             <label><input type="checkbox" class="copy_motor_cb" data-group="right_leg" value="22"> M22</label>
                             <label><input type="checkbox" class="copy_motor_cb" data-group="right_leg" value="23"> M23</label>
                             <label><input type="checkbox" class="copy_motor_cb" data-group="right_leg" value="24"> M24</label>
@@ -824,74 +642,87 @@
     </form>
 
     <!-- Floating draggable calculator (outside form to avoid submit) -->
-    <div id="calc-float" style="display:none; position:fixed; top:120px; right:20px; width:242px;
-         z-index:9999; background:rgba(8,16,18,0.97); border:1px solid #03e9f4; border-radius:5px;
-         box-shadow:0 0 20px rgba(3,233,244,0.3);">
-        <div id="calc-drag" style="background:rgba(3,233,244,0.12); color:#03e9f4; padding:5px 8px;
-             cursor:move; border-radius:5px 5px 0 0; display:flex; justify-content:space-between;
-             align-items:center; user-select:none; font-size:13px; letter-spacing:2px;">
-            <span>CALCULATOR</span>
-            <span onclick="toggleCalc()" style="cursor:pointer; padding:0 4px; font-size:16px;">✕</span>
+    <!-- 樣式在 <style> 的「浮動計算機」段落；display 由 toggleCalc() 切換，
+         left/top 由拖曳程式寫入，所以這兩項留在 inline -->
+    <div id="calc-float" style="display:none;">
+        <div id="calc-drag">
+            <span class="caption">Calculator</span>
+            <span id="calc-close" onclick="toggleCalc()">✕</span>
         </div>
-        <div style="padding:8px;">
+        <div class="calc-body">
             <input type="text" id="calc-display" class="calc-display" value="0" readonly>
             <!-- Row 1: C ⌫ ( ) -->
-            <div style="display:flex; gap:3px; margin-bottom:3px;">
-                <button type="button" class="cb cb-clr" style="flex:1" onclick="calcPress('C')">C</button>
-                <button type="button" class="cb cb-op"  style="flex:1" onclick="calcPress('⌫')">⌫</button>
-                <button type="button" class="cb cb-op"  style="flex:1" onclick="calcPress('(')">(</button>
-                <button type="button" class="cb cb-op"  style="flex:1" onclick="calcPress(')')">)</button>
+            <div class="calc-row">
+                <button type="button" class="cb cb-clr" onclick="calcPress('C')">C</button>
+                <button type="button" class="cb cb-op"  onclick="calcPress('⌫')">⌫</button>
+                <button type="button" class="cb cb-op"  onclick="calcPress('(')">(</button>
+                <button type="button" class="cb cb-op"  onclick="calcPress(')')">)</button>
             </div>
             <!-- Row 2: + − × ÷ -->
-            <div style="display:flex; gap:3px; margin-bottom:3px;">
-                <button type="button" class="cb cb-op" style="flex:1" onclick="calcPress('+')">+</button>
-                <button type="button" class="cb cb-op" style="flex:1" onclick="calcPress('-')">−</button>
-                <button type="button" class="cb cb-op" style="flex:1" onclick="calcPress('*')">×</button>
-                <button type="button" class="cb cb-op" style="flex:1" onclick="calcPress('/')">÷</button>
+            <div class="calc-row">
+                <button type="button" class="cb cb-op" onclick="calcPress('+')">+</button>
+                <button type="button" class="cb cb-op" onclick="calcPress('-')">−</button>
+                <button type="button" class="cb cb-op" onclick="calcPress('*')">×</button>
+                <button type="button" class="cb cb-op" onclick="calcPress('/')">÷</button>
             </div>
             <!-- Row 3-5: 7-9, 4-6, 1-3 -->
-            <div style="display:flex; gap:3px; margin-bottom:3px;">
-                <button type="button" class="cb" style="flex:1" onclick="calcPress('7')">7</button>
-                <button type="button" class="cb" style="flex:1" onclick="calcPress('8')">8</button>
-                <button type="button" class="cb" style="flex:1" onclick="calcPress('9')">9</button>
+            <div class="calc-row">
+                <button type="button" class="cb" onclick="calcPress('7')">7</button>
+                <button type="button" class="cb" onclick="calcPress('8')">8</button>
+                <button type="button" class="cb" onclick="calcPress('9')">9</button>
             </div>
-            <div style="display:flex; gap:3px; margin-bottom:3px;">
-                <button type="button" class="cb" style="flex:1" onclick="calcPress('4')">4</button>
-                <button type="button" class="cb" style="flex:1" onclick="calcPress('5')">5</button>
-                <button type="button" class="cb" style="flex:1" onclick="calcPress('6')">6</button>
+            <div class="calc-row">
+                <button type="button" class="cb" onclick="calcPress('4')">4</button>
+                <button type="button" class="cb" onclick="calcPress('5')">5</button>
+                <button type="button" class="cb" onclick="calcPress('6')">6</button>
             </div>
-            <div style="display:flex; gap:3px; margin-bottom:3px;">
-                <button type="button" class="cb" style="flex:1" onclick="calcPress('1')">1</button>
-                <button type="button" class="cb" style="flex:1" onclick="calcPress('2')">2</button>
-                <button type="button" class="cb" style="flex:1" onclick="calcPress('3')">3</button>
+            <div class="calc-row">
+                <button type="button" class="cb" onclick="calcPress('1')">1</button>
+                <button type="button" class="cb" onclick="calcPress('2')">2</button>
+                <button type="button" class="cb" onclick="calcPress('3')">3</button>
             </div>
             <!-- Row 6: 0(wide), ., = -->
-            <div style="display:flex; gap:3px; margin-bottom:4px;">
-                <button type="button" class="cb" style="flex:2" onclick="calcPress('0')">0</button>
-                <button type="button" class="cb" style="flex:1" onclick="calcPress('.')">.</button>
-                <button type="button" class="cb cb-eq" style="flex:1" onclick="calcPress('=')">=</button>
+            <div class="calc-row">
+                <button type="button" class="cb wide" onclick="calcPress('0')">0</button>
+                <button type="button" class="cb" onclick="calcPress('.')">.</button>
+                <button type="button" class="cb cb-eq" onclick="calcPress('=')">=</button>
             </div>
             <!-- Conversion buttons -->
-            <div>
-                <button type="button" class="cb-cnv" onclick="calcToXPos()">→ X Position</button>
-                <button type="button" class="cb-cnv" onclick="calcToProPos()">→ Pro Position</button>
+            <div class="calc-row" style="margin-top: 10px;">
+                <button type="button" class="cb-cnv" onclick="calcToXPos()">→ X Pos</button>
+                <button type="button" class="cb-cnv" onclick="calcToProPos()">→ H42 Pos</button>
+                <button type="button" class="cb-cnv" onclick="calcToH54Pos()">→ H54 Pos</button>
             </div>
-            <div>
-                <button type="button" class="cb-cnv" onclick="calcToXSpd()">→ X Speed</button>
-                <button type="button" class="cb-cnv" onclick="calcToProSpd()">→ Pro Speed</button>
+            <div class="calc-row" style="margin-bottom: 0;">
+                <button type="button" class="cb-cnv" onclick="calcToXSpd()">→ X Spd</button>
+                <button type="button" class="cb-cnv" onclick="calcToProSpd()">→ H42 Spd</button>
+                <button type="button" class="cb-cnv" onclick="calcToH54Spd()">→ H54 Spd</button>
             </div>
         </div>
     </div>
 
-    <dialog id="infoModal">
-        <p>確認是否儲存!!!!!</p>
-        <input type="button" id="savestanddata" value="Yes" onclick="SaveStand();" style="width:80px;">
-        <input type="button" id="nosavedata1" value="no" style="width:80px;">
+    <!-- 儲存確認視窗：id 與 onclick 沿用原本（Interface2.js 靠 id 綁定開關），
+         檔名 / 策略由 ./design_common/ux.js 在開啟時填入 -->
+    <dialog id="infoModal" class="save-dlg">
+        <div class="sd-icon">💾</div>
+        <h3>儲存站姿？</h3>
+        <p>會覆蓋 <b id="dlg-stand-strategy">目前策略</b> 裡的 <code>stand</code> 檔。</p>
+        <p class="sd-warn" id="dlg-stand-warn" hidden>Locked Stand 目前是勾選的，取消勾選才能儲存。</p>
+        <div class="sd-actions">
+            <input type="button" id="nosavedata1" value="取消">
+            <input type="button" id="savestanddata" class="btn-primary" value="儲存" onclick="SaveStand();" autofocus>
+        </div>
+        <div class="sd-hint"><kbd>Enter</kbd> 儲存　<kbd>Esc</kbd> 取消</div>
     </dialog>
-    <dialog id="infoModal2">
-        <p>確認是否儲存!!!!!</p>
-        <input type="button" id="savedata" value="Yes" onclick="Save();" style="width:80px;">
-        <input type="button" id="nosavedata2" value="no" style="width:80px;">
+    <dialog id="infoModal2" class="save-dlg">
+        <div class="sd-icon">💾</div>
+        <h3>儲存動作檔？</h3>
+        <p>檔名 <code id="dlg-save-file">—</code>，存到 <b id="dlg-save-strategy">目前策略</b>。</p>
+        <div class="sd-actions">
+            <input type="button" id="nosavedata2" value="取消">
+            <input type="button" id="savedata" class="btn-primary" value="儲存" onclick="Save();" autofocus>
+        </div>
+        <div class="sd-hint"><kbd>Enter</kbd> 儲存　<kbd>Esc</kbd> 取消</div>
     </dialog>
     
     <script type="text/javascript" src="./js/Interface2.js"></script>
@@ -1133,6 +964,22 @@
             if (!isNaN(val)) {
                 document.getElementById('Pro_series_speed').value = val;
                 SpeedReverse();
+            }
+        }
+
+        function calcToH54Pos() {
+            var val = parseFloat(document.getElementById('calc-display').value);
+            if (!isNaN(val)) {
+                document.getElementById('H54_series_position').value = val;
+                PositionH54Reverse();
+            }
+        }
+
+        function calcToH54Spd() {
+            var val = parseFloat(document.getElementById('calc-display').value);
+            if (!isNaN(val)) {
+                document.getElementById('H54_series_speed').value = val;
+                SpeedH54Reverse();
             }
         }
 
