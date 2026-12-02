@@ -19,8 +19,11 @@
 //   H42-20-S300-R ：一圈 303750 刻度，−151875 ~ +151875，中心 0
 //                   速度單位 0.00329218 rpm
 //
-// ⚠ 這份只影響網頁顯示與換算。driver_node.py 判斷哪些 ID 是 PRO（控制表位址不同），
-//   walking 的 IK 也各自寫了刻度，換馬達時要一起改。
+// ⚠ 這份只影響網頁顯示與換算。後端各自寫了一份同樣的型號配置（2026-12-02 已跟這裡同步），換馬達時要一起改：
+//   - src/motor_control/motor_control/driver_node.py：is_p_series（哪些 ID 用 PRO 控制表位址）
+//   - src/walking/walking/Inverse_kinematic.py：_H54_IDS / _H42_IDS（IK 的刻度、速度單位）
+//   - src/motionpackage/motionpackage/motionpackage.py：_special_undo_speeds（undo 速度）
+//   - src/walking/walking/Parameter.py 的 STAND_GP 是站姿刻度（讀不到馬達時的預設），要用新機實測值
 // =============================================================================
 (function () {
     'use strict';

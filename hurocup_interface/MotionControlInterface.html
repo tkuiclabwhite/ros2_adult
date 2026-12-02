@@ -852,6 +852,28 @@
             renderHistoryPanel(info.history, info.future);
         });
 
+        // 新開網頁時 history 不會自己送過來（topic 只在有變化時才發），
+        // 連上後向 motionpackage 索取一次目前的 history，還原面板與按鈕狀態（在下面的 ros.on('connection') 呼叫）。
+        var GetHistoryClient = new ROSLIB.Service({
+            ros: ros,
+            name: '/package/GetHistory',
+            serviceType: 'std_srvs/Trigger'
+        });
+
+        function LoadHistory() {
+            GetHistoryClient.callService(new ROSLIB.ServiceRequest({}), function (res) {
+                if (!res || !res.success) return;
+                var info = JSON.parse(res.message);
+                var hasHistory = info.history.length > 0;
+                var hasFuture  = info.future.length > 0;
+                document.getElementById('undoButton').disabled = !hasHistory;
+                document.getElementById('redoButton').disabled = !hasFuture;
+                document.getElementById('clearHistoryButton').disabled = !(hasHistory || hasFuture);
+                renderHistoryPanel(info.history, info.future);
+                console.log('已載入 history', info);
+            });
+        }
+
         function renderHistoryPanel(history, future) {
             var html = '';
             if (history.length === 0 && future.length === 0) {
@@ -907,6 +929,8 @@
             document.getElementById('importSectorButton').disabled = false;
             // 連上後向 motionpackage 索取扭力狀態，還原介面顯示
             try { LoadTorqueState(); } catch (e) { console.warn('LoadTorqueState 失敗:', e); }
+            // 連上後索取目前的 history（新開的網頁也看得到之前的 Undo / Redo 紀錄）
+            try { LoadHistory(); } catch (e) { console.warn('LoadHistory 失敗:', e); }
         });
 
         // ===== Calculator =====

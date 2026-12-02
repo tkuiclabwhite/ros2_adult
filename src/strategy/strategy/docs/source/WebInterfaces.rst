@@ -1424,6 +1424,8 @@ Walking Mode 調整
      - 3
      - 障礙物上的連續行走
 
+``SR_up`` / ``SR_down`` / ``SR_Continuous`` **只有目前策略是 sr 時才會顯示**\ ，其他策略只看得到 ``Continuous``\ 。
+
 .. _walking-step-size:
 
 步長調整
@@ -1464,7 +1466,7 @@ Generate
 啟動或切換步行狀態，並發布當前方向指令。
 
 - **連續模式**：作為開關，第一次點擊發送 ``1``\ （開始），再次點擊發送 ``0``\ （停止）。
-- **單步模式（LC_up/LC_down）**：每次點擊均發送 ``1``，執行一次步行動作。
+- **單步模式（SR_up/SR_down）**：每次點擊均發送 ``1``，執行一次步行動作。
 
 .. _walking-direction:
 
@@ -1508,6 +1510,22 @@ Generate
 
 參數面板依選取的 `Walking Mode 調整`_ 顯示不同欄位組。
 
+.. important::
+   ``width_size`` / ``STAND_HEIGHT`` 在網頁上是「相對 stand 的調整量」（欄位名稱旁的 ``(±)``\ ）：
+
+   * stand = Motion 網頁調好的基礎站姿。
+   * ``width_size``\ ：+ 往外開，- 往內縮（cm）；\ ``STAND_HEIGHT``\ ：+ 站高，- 蹲低（cm）。
+   * **兩個都填 0 = 維持 stand**\ 。
+   * 這兩個欄位放在 :ref:`walking-posture` 區，用 **Send Posture** 送出，不跟步態參數一起送。
+
+.. warning::
+   **大人型 walking 底層目前還是把這兩個值當絕對值**\ （``STAND_HEIGHT`` = 50 cm、``width_size`` 是半步寬），
+   之後才會改成相對 stand 的調整量。在底層改好之前：
+
+   * **不要按 Send Posture**\ ：欄位的 0 會被當成站高 0。
+   * 按 Send Gait 會自動存檔（見 `Save`_），站姿欄位目前的值（預設 0）也會一起寫進 ini，
+     下次 Load 讀回來的就是 0。按之前先確認站姿欄位的值。
+
 Continuous Step（平地連續步態）
 """""""""""""""""""""""""""""""
 
@@ -1521,9 +1539,6 @@ Continuous Step（平地連續步態）
    * - ``com_y_swing``
      - 質心起步偏移（cm），正值向左
      - 0
-   * - ``width_size``
-     - 腳寬 / 步寬（cm）
-     - 4.5
    * - ``period_t``
      - 步態週期（以 20 為一單位），越小踏步越快
      - 420
@@ -1533,23 +1548,19 @@ Continuous Step（平地連續步態）
    * - ``lift_height``
      - 抬腳高度（cm）
      - 5
+   * - ``width_size``
+     - 腳寬調整量（cm，相對 stand），在 :ref:`walking-posture` 區
+     - 0
    * - ``STAND_HEIGHT``
-     - 站姿高度（cm）
-     - 50
-   * - ``COM_HEIGHT``
-     - 質心高度（cm）
-     - 40
-   * - ``hip_roll``
-     - 髖關節 roll 補償
+     - 站姿高度調整量（cm，相對 stand），在 :ref:`walking-posture` 區
      - 0
-   * - ``ankle_roll``
-     - 踝關節 roll 補償
-     - 0
+
+* ``COM_HEIGHT`` 欄位已拿掉，Send Gait 固定送 40 cm。
+* ``hip_roll`` / ``ankle_roll`` 欄位已隱藏：Load 讀到的值存檔時原樣寫回，Send Gait 不送（walking 維持參數檔裡的值）。
+* ``period_t`` 必須是 20 的倍數（控制週期 20 ms）。不是的話按 Send Gait 會跳出提示，告訴你實際會以哪個值執行。
 
 SR Step（障礙步態）
 """""""""""""""""""
-
-``SR_up`` / ``SR_down`` / ``SR_Continuous`` 共用同一組欄位：
 
 .. list-table::
    :header-rows: 1
@@ -1557,7 +1568,7 @@ SR Step（障礙步態）
 
    * - 參數
      - 說明
-   * - ``com_y_swing`` / ``width_size`` / ``period_t``
+   * - ``com_y_swing`` / ``period_t``
      - 同平地
    * - ``T_DSP``\ （欄位 id 為 ``osc_lockrange``\ ）
      - 雙支撐時間比例
@@ -1565,8 +1576,13 @@ SR Step（障礙步態）
      - 越障餘裕（cm）
    * - ``Board_High``
      - 障礙物高度（cm）
-   * - ``STAND_HEIGHT`` / ``COM_HEIGHT``
-     - 站姿與質心高度
+   * - ``COM_HEIGHT``
+     - 質心高度（cm）
+   * - ``width_size`` / ``STAND_HEIGHT``
+     - 同平地（± 調整量）。\ ``SR_up`` / ``SR_down`` 放在 Send Gait 下方的站姿區，用 Send Posture 送；
+       ``SR_Continuous`` 還是排在欄位中間（準備刪掉這個模式，沒有調整）
+
+``SR_Continuous`` 另外有 ``imu_kp`` / ``imu_kd`` / ``target_pitch`` / ``target_roll`` / ``yaw_kp`` / ``max_correction``\ 。
 
 .. important::
 
@@ -1578,20 +1594,62 @@ SR Step（障礙步態）
 Save
 ^^^^
 
-將畫面上的參數儲存至目前策略Parameter資料夾中的參數檔案。
+**Save 按鈕已隱藏**\ 。按 `Send Gait`_ 或 `Send Posture <walking-posture_>`_ 時，送出參數後會自動存檔一次，
+不用另外按 Save。
+
+存檔會把\ **目前這一區的所有欄位**\ （步態參數加上站姿調整量 ``width_size`` / ``STAND_HEIGHT``\ ）
+寫進目前策略Parameter資料夾中的參數檔案：
 
 - 平地模式：儲存至WalkingParameter.ini。
-- LC 模式：儲存至UpStair.ini/DownStair.ini。
+- SR_up / SR_down 模式：儲存至UpStair.ini/DownStair.ini。
+
+.. note::
+   因為是整區一起存，只按 Send Gait 也會把站姿欄位\ **目前填的值**\ 寫進檔案，即使這些值還沒用 Send Posture 送出。
+   反過來也一樣：只按 Send Posture，步態欄位目前的值也會被存起來。
 
 .. _walking-send:
 
-Send
-^^^^
+Send Gait
+^^^^^^^^^
 
-將畫面上的參數即時套用至行走節點（不寫入檔案），並執行腳寬更變。
+只送\ **步態參數**\ （\ ``com_y_swing``\ 、\ ``period_t``\ 、\ ``T_DSP``\ 、\ ``lift_height``\ 、
+``COM_HEIGHT``\ ，障礙步態另加 ``Board_High``\ 、\ ``Clearance`` 等），
+**不會動到站姿**\ 。走路中也可以送，下一步開始生效。
+
+策略裡的對應函式是 :meth:`API.sendGaitParameter`\ 。
 
 .. note::
-   Send 僅更新執行中的節點，不寫入檔案。若要永久保存請改用 `Save`_。
+   Send Gait / Send Posture 會先更新執行中的 walking 節點，再自動存檔（見 `Save`_）。
+
+.. _walking-posture:
+
+站姿調整與 Send Posture
+^^^^^^^^^^^^^^^^^^^^^^^
+
+只送 ``width_size`` / ``STAND_HEIGHT``\ （相對 stand 的調整量，見上方 `步態參數`_\ ）。
+
+* **機器人停著的時候也會立刻移到新站姿**\ ，送之前確認機器人站穩、周圍淨空。
+* 平地、SR_up、SR_down 三區**各有一組**站姿欄位，存檔時分別存進各自的 ini；
+  但 walking 的站姿**只有一組**\ ，在任何一區按 Send Posture 都會改到機器人目前的站姿，
+  切換模式也不會自動換成那一區的值。
+
+.. warning::
+   大人型 walking 底層還沒改成相對 stand 的調整量之前，**不要按 Send Posture**\ （見上方 `步態參數`_\ ）。
+
+策略裡的對應函式是 :meth:`API.sendPostureParameter`\ 。
+
+.. _walking-latency:
+
+LATENCY 延遲面板
+^^^^^^^^^^^^^^^^
+
+固定在畫面右下角，**預設收合**\ ，點標題列展開／收合，每秒更新一次。
+顯示網頁 ↔ driver、walking → driver、driver ↔ 馬達各段的平均與最大延遲，以及 rosbridge 每秒收發的資料量（TX / RX），
+用來判斷動作延遲卡在哪一段。
+
+* 「時鐘不一致」：網頁和機器人的時鐘對不上，單程延遲不可信，改看來回（RTT）。
+* 「等待 /motor_timing」：driver_node 沒有啟動，或是沒有發延遲資訊。\ **大人型的 driver_node 目前還沒有這幾個 topic**\ ，
+  所以會一直顯示這行；傳輸量（TX / RX）不受影響。
 
 ----
 

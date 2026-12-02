@@ -74,7 +74,7 @@ hurocup_interface/
 | `table-unsaved.js` / `cam-unsaved.js` / `walking-unsaved.js` | 未存檔提醒：Motion 表格 → Save、Image 相機參數 → SaveAll、Walking 步態參數 → 該組的 Save 亮橘點；關分頁前先問 |
 | `motor-table.js` | 右側馬達表的條狀圖、人形圖與表格連動、提示框 |
 | `image-ux.js` | ImageProcess 的畫面增強（影像框狀態、滑桿色帶、溫度分級…） |
-| `walking-ux.js` | Walking 的畫面增強：方向鍵按下時亮一下、走路中 Generate 變綠色「● Walking 12s」；Xsens / ZED IMU / ZED Odom 標題右邊有展開鈕（⌄，開關記在 localStorage）：面板浮在那一塊左邊彈出（左邊放不下就往右，幾個一起開會自動往下錯開），兩個 IMU 彈出水平儀（姿態儀＋航向帶，讀同一區的 Roll / Pitch / Yaw；正負號不對就改 `ROLL_SIGN` / `PITCH_SIGN`），ZED Odom 彈出 Odom 軌跡小地圖。（2026-11-27 起比照小人型：Send 拆成 Send Gait / Send Posture，width_size / STAND_HEIGHT 是相對 stand 的調整量、Continuous 的 COM_HEIGHT 固定 40；右下角延遲面板 `#latency-panel` 與傳輸量 `#xfer-rate` 是兩版共用的內嵌程式，新版的樣式在 `walking.css`，預設收合） |
+| `walking-ux.js` | Walking 的畫面增強：方向鍵按下時亮一下、走路中 Generate 變綠色「● Walking 12s」；Xsens / ZED IMU / ZED Odom 標題右邊有展開鈕（⌄，開關記在 localStorage）：面板浮在那一塊左邊彈出（左邊放不下就往右，幾個一起開會自動往下錯開），兩個 IMU 彈出水平儀（姿態儀＋航向帶，讀同一區的 Roll / Pitch / Yaw；正負號不對就改 `ROLL_SIGN` / `PITCH_SIGN`），ZED Odom 彈出 Odom 軌跡小地圖。（2026-12-01：Save 按鈕隱藏，Send Gait / Send Posture 送出後自動呼叫 `Save()`；SR_up / SR_down 的 width_size / STAND_HEIGHT 移到 Posture 區；`walking-unsaved.js` 的橘點分兩組：步態欄位改了亮在 Send Gait、站姿欄位改了亮在 Send Posture，按 Send Gait 只清自己的點，按 Send Posture 連 Send Gait 的點一起清。2026-11-27 起比照小人型：Send 拆成 Send Gait / Send Posture，width_size / STAND_HEIGHT 是相對 stand 的調整量、Continuous 的 COM_HEIGHT 固定 40；右下角延遲面板 `#latency-panel` 與傳輸量 `#xfer-rate` 是兩版共用的內嵌程式，新版的樣式在 `walking.css`，預設收合） |
 | `hand-motion-ux.js` | HandMotion 的畫面增強：未存檔橘點（比對頁面的 `model`）、存檔視窗填檔名、目前刻度數值閃爍、手部圖 ↔ 刻度連動、播放進度條、壓力欄（讀 `/hand/status` 的 `mass` / `grip`，夾持期間才有值，**不要另外訂 `/cb_*_hand_matrix_touch_mass`，會讓手的控制迴路變慢**） |
 | `hand-control-ux.js` | HandControl 的畫面增強：滑桿已填的部分上色；關節表多「溫度」「故障」兩欄（取代原本的 Version / Temp / Fault / Torque / TouchType 表）；不會變的資訊只在異常時出現（沒有觸覺感測、扭矩上限回讀跟設定不同），韌體版本放在 ONLINE 的提示文字；夾持「目前壓力」改成五指壓力條（原本的文字藏起來）；壓力門檻旁加「輕觸 50／輕握 100／紮實 200」快捷鈕 |
 | `hand-touch-ux.js` | HandTouch 的畫面增強：監看壓感中，按鈕旁出現「監看中：手的控制會變慢」提醒（壓感 topic 只在監看中才訂閱，新舊版內嵌程式 `syncTouch()`；SDK 有人訂閱壓感就會每週期讀矩陣） |
@@ -265,7 +265,7 @@ palette.js 會在 `#page-header` 右側產生這兩顆開關。設定存在 `loc
   - `motorSpeedForRpm(id, rpm)`。
 
   沒載入 `motor_spec.js` 的頁面會用內建的同一組配置。
-- **網頁以外**：`driver_node.py` 判斷 PRO 的 ID 範圍、walking 的 IK 刻度是各自寫死的，換馬達時要一起確認。
+- **網頁以外**：後端各自寫了一份馬達型號配置，換馬達時要一起改（2026-12-02 已跟 `motor_spec.js` 同步）：`driver_node.py` 的 `is_p_series`、`walking/Inverse_kinematic.py` 的 `_H54_IDS` / `_H42_IDS`、`motionpackage.py` 的 `_special_undo_speeds`；`walking/Parameter.py` 的 `STAND_GP` 是站姿刻度，要用新機實測值。
 
 ---
 

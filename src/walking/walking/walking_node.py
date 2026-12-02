@@ -27,7 +27,7 @@ from tku_msgs.msg import Interface, SensorPackage
 try:
     from . import Parameter as parameter
     from .Parameter import DIR 
-    from .Inverse_kinematic import compute_leg_ik, IK_IDS, TPR
+    from .Inverse_kinematic import compute_leg_ik, IK_IDS, TPR, ticks_per_rev, is_x_series
     from .Walkinggait import WalkingGaitByLIPM, StopStep, StartStep, FirstStep, Repeat
 except ImportError as e:
     print(f"[Error] Import failed: {e}. Make sure Parameter.py exists.")
@@ -40,7 +40,11 @@ IDS_ARM  = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 IDS_HEAD = [28,29]
 IDS_LEG  = [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27]
 LEG_IDS = IDS_LEG 
-DEFAULT_TICKS = 2048
+DEFAULT_TICKS = 2048   # X 系列中心；PRO 中心是 0，見 default_ticks()
+
+def default_ticks(mid: int) -> int:
+    """讀不到目前刻度時的預設值：X 系列 2048、PRO 0（腿部型號見 Inverse_kinematic.ticks_per_rev）"""
+    return DEFAULT_TICKS if is_x_series(mid) else 0
 
 # ============================================================
 # 全域變數：儲存從 Driver 收到的馬達資訊
@@ -84,12 +88,8 @@ def apply_ankle_compensation(ang_list: List[float]) -> List[float]:
 def calc_rel_gp_from_ang(ang_now: List[float], baseline_ang: List[float]) -> Dict[int, int]:
     rel: Dict[int, int] = {}
     for idx, mid in enumerate(IK_IDS):
-        # 根據馬達型號判定解析度
-        if mid in [20, 21, 26, 27]:
-            tpr_val = 4096.0 / (2.0 * math.pi)       # X 系列
-        else:
-            tpr_val = 303750.0 / (2.0 * math.pi)     # H 系列 (PRO)
-            
+        # 根據馬達型號判定解析度（X 4096、H42 303750、H54 501923 刻度 / 圈）
+        tpr_val = ticks_per_rev(mid) / (2.0 * math.pi)
         delta = float(ang_now[idx]) - float(baseline_ang[idx])
         rel[mid] = int(round(DIR[mid] * tpr_val * delta))
     return rel
@@ -461,13 +461,13 @@ def main():
 
                     gp_abs = {}
                     for mid in LEG_IDS:
-                        base = baseline_ticks.get(mid, DEFAULT_TICKS)
+                        base = baseline_ticks.get(mid, default_ticks(mid))
                         delta = rel_cmd.get(mid, 0)
                         
-                        if mid in [20, 21, 26, 27]:
+                        if is_x_series(mid):
                             gp_abs[mid] = int((base + delta) % 4096) # X 系列維持取餘數
                         else:
-                            gp_abs[mid] = int(base + delta)           # H 系列不取餘數
+                            gp_abs[mid] = int(base + delta)           # PRO 不取餘數
                     node.publish_command(gp_abs)
 
             # ==========================================================
@@ -551,10 +551,11 @@ def main():
                         
                         new_ticks = {}
                         for mid in LEG_IDS:
-                            base = initial_ticks.get(mid, DEFAULT_TICKS)
+                            base = initial_ticks.get(mid, default_ticks(mid))
                             delta = rel_cmd.get(mid, 0)
                             
-                            new_val = int((base + delta) % 4096)
+                            # X 系列取餘數；PRO 刻度是有號整數，取 4096 的餘數會把位置算錯（原本所有馬達都取）
+                            new_val = int((base + delta) % 4096) if is_x_series(mid) else int(base + delta)
                             new_ticks[mid] = new_val
                         
                         node.publish_command(new_ticks)

@@ -21,7 +21,7 @@ ADDR_X_PRESENT_VELOCITY       = 128  # 4 bytes, signed
 ADDR_X_PRESENT_POSITION       = 132  # 4 bytes, signed
 ADDR_X_INDIRECT_WRITE_START   = 578
 
-# P-Series / Pro-Series (H42-20-S300-R)
+# P-Series / Pro-Series（舊 PRO：H42-20-S300-R、H54-100-S500-R，兩種控制表位址相同）
 ADDR_P_TORQUE_ENABLE          = 562
 ADDR_P_GOAL_POSITION          = 596
 ADDR_P_PROFILE_VELOCITY       = 600
@@ -120,8 +120,10 @@ class DynamixelDriver(Node):
                 model_num, result, _ = pk.ping(ph, mid)
                 if result == COMM_SUCCESS:
                     # --- 自動判定系列 ---
-                    # 你的配置: 16-19, 22-25 是 H42 (Pro)，其餘是 X 系列
-                    is_p_series = (16 <= mid <= 19 or 22 <= mid <= 25)
+                    # 2026-11 新機配置（跟 hurocup_interface/js/motor_spec.js 一致）：
+                    #   腿部 16–27 全是 PRO：H54-100-S500-R 16/19/22/25、H42-20-S300-R 其餘 8 顆；其他 ID 是 X 系列
+                    #   （舊配置只有 16–19、22–25 是 H42，20/21/26/27 是 X）
+                    is_p_series = (16 <= mid <= 27)
                     
                     read_addr = ADDR_P_PRESENT_POSITION if is_p_series else ADDR_X_PRESENT_POSITION
                     tools = port_tools[ph]

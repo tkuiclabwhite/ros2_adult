@@ -26,9 +26,32 @@ class Parameters:
 PI = math.pi
 TPR = 4096.0 / (2.0 * PI)
 
-LEFT_IDS = [16, 17, 18, 19, 20, 21]  # 16-19: H, 20-21: X
-RIGHT_IDS = [22, 23, 24, 25, 26, 27] # 22-25: H, 26-27: X
+LEFT_IDS = [16, 17, 18, 19, 20, 21]
+RIGHT_IDS = [22, 23, 24, 25, 26, 27]
 IK_IDS = LEFT_IDS + RIGHT_IDS
+
+# ---------- 腿部馬達型號（2026-11 新機，跟 hurocup_interface/js/motor_spec.js 一致）----------
+# 腿部 16–27 全是舊 PRO：
+#   H54-100-S500-R：16、19、22、25    一圈 501923 刻度，速度單位 0.00199234 rpm
+#   H42-20-S300-R ：其餘 8 顆           一圈 303750 刻度，速度單位 0.00329218 rpm
+# 其他 ID 是 X 系列：一圈 4096 刻度（0~4095，要取餘數），速度單位 0.229 rpm
+# （舊配置是 16–19、22–25 為 H42、20/21/26/27 為 X，換馬達時這裡要一起改）
+_H54_IDS = (16, 19, 22, 25)
+_H42_IDS = (17, 18, 20, 21, 23, 24, 26, 27)
+
+def ticks_per_rev(mid: int) -> int:
+    if mid in _H54_IDS: return 501923
+    if mid in _H42_IDS: return 303750
+    return 4096
+
+def rpm_per_unit(mid: int) -> float:
+    if mid in _H54_IDS: return 0.00199234
+    if mid in _H42_IDS: return 0.00329218
+    return 0.229
+
+def is_x_series(mid: int) -> bool:
+    """X 系列刻度 0~4095 會繞回，要取餘數；PRO 是有號整數，直接加減。"""
+    return ticks_per_rev(mid) == 4096
 ALL_IDS = list(STAND_GP.keys())
 
 def clamp(x, lo, hi):
@@ -185,7 +208,9 @@ class IKService:
             ang_now = compute_leg_ik(Lx, Ly, Lz, Lt, Rx, Ry, Rz, Rt)
 
             gp_abs = self._calc_gp(ang_now, self._base_ang)
-            rel = {mid: ticks_diff_signed(gp_abs[mid], self._base_ticks[mid]) for mid in gp_abs}
+            # X 系列用 4096 取有號差值；PRO 刻度不繞回，直接相減
+            rel = {mid: (ticks_diff_signed(gp_abs[mid], self._base_ticks[mid]) if is_x_series(mid)
+                         else gp_abs[mid] - self._base_ticks[mid]) for mid in gp_abs}
             pv = self._calc_pv(ang_now, self._prev_ang, dt)
 		
             with self._lock:
@@ -200,20 +225,12 @@ class IKService:
     def _calc_gp(self, ang_now, base_ang):
         gp = {}
         for idx, mid in enumerate(IK_IDS):
-            # 判斷馬達型號給予不同 TPR
-            if mid in [20, 21, 26, 27]:
-                tpr = 4096.0 / (2.0 * math.pi)       # X 系列
-            else:
-                tpr = 303750.0 / (2.0 * math.pi)     # H 系列 (PRO)
-                
+            # 依馬達型號給不同的每弧度刻度數
+            tpr = ticks_per_rev(mid) / (2.0 * math.pi)
             delta = ang_now[idx] - base_ang[idx]
             delta_ticks = DIR[mid] * tpr * delta
             ticks = int(round(self._base_ticks[mid] + delta_ticks))
-
-            if mid in [20, 21, 26, 27]:
-                gp[mid] = ticks % 4096
-            else:
-                gp[mid] = ticks
+            gp[mid] = ticks % 4096 if is_x_series(mid) else ticks   # X 系列取餘數，PRO 不取
         return gp
 
     def _calc_pv(self, ang_now, ang_prev, dt):
@@ -223,16 +240,9 @@ class IKService:
             if d_ang <= 1e-9:
                 v = 0
             else:
-                # 根據不同馬達計算 ticks_per_s 與對應的 RPM 單位
-                if mid in [20, 21, 26, 27]:
-                    tpr = 4096.0 / (2.0 * math.pi)
-                    # X 系列單位: 0.229 RPM per unit
-                    unit_factor = 60.0 / (4096.0 * 0.229) 
-                else:
-                    tpr = 303750.0 / (2.0 * math.pi)
-                    # H 系列 (PRO) 單位通常是 0.01 RPM per unit (請根據手冊確認)
-                    unit_factor = 60.0 / (303750.0 * 0.01)
-                
+                # 依馬達型號的一圈刻度與速度單位（X 0.229、H42 0.00329218、H54 0.00199234 rpm/單位）
+                unit_factor = 60.0 / (ticks_per_rev(mid) * rpm_per_unit(mid))
+
                 v = int(round((d_ang / dt) * unit_factor * self.speed_scale))
                 v = max(v, self.min_pv)
             pv[mid] = clamp(v, 0, 32767)
@@ -256,8 +266,5 @@ class IKService:
             # 這裡的 tick_to_deg 也需要分開算，否則 H 系列的度數會破萬
             res = {}
             for mid in self._rel_ticks:
-                if mid in [20, 21, 26, 27]:
-                    res[mid] = self._rel_ticks[mid] * (360.0 / 4096.0)
-                else:
-                    res[mid] = self._rel_ticks[mid] * (360.0 / 303750.0)
+                res[mid] = self._rel_ticks[mid] * (360.0 / ticks_per_rev(mid))
             return res

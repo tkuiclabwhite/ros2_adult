@@ -1085,6 +1085,7 @@
 		}
 
 		// 步態參數：不含 width_size / STAND_HEIGHT，改這些不會動到姿態
+		// Save 按鈕已隱藏：Send Gait / Send Posture 送出後都會呼叫 Save() 存檔
 		function SendGaitParam() {
 			var params = {};
 
@@ -1130,6 +1131,7 @@
 				alert("period_t = " + p + " 不是 " + SAMPLE_TIME_MS + " 的倍數，實際會以 " + pe + " ms 執行。");
 			}
 			publishWalkingParams(params, "gait");
+			Save();   // 送出後順便存檔（整區欄位都會寫進 ini，包含下方的站姿欄位）
 		}
 
 		// 姿態參數：width_size / STAND_HEIGHT，會直接改變機器人站姿，單獨送
@@ -1148,6 +1150,7 @@
 				};
 			}
 			publishWalkingParams(params, "posture");
+			Save();   // 送出後順便存檔（整區欄位都會寫進 ini，包含上方的步態欄位）
 		}
 		// ＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝＝
 		// 網頁端參數
@@ -1568,7 +1571,8 @@
 						<td><input type="text" name="ankle_roll" id="ankle_roll" value="0" style="width: 140px" onchange="change_ankle_roll_value(this.value)"></td>
 					</tr> -->
 				</table>
-				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" id="sss" onclick="Save()">Save</button>
+				<!-- Save 按鈕隱藏：Send Gait / Send Posture 送出後會自動呼叫 Save() 存檔 -->
+				<button type="button" style="display: none; width: 80px;height: 40px; margin-top: 9px;" id="sss" onclick="Save()">Save</button>
 				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" id="sss" onclick="SendGaitParam()">Send Gait</button>
 				<table>
 					<tr>
@@ -1583,16 +1587,12 @@
 				<button type="button" style="width: 100px;height: 40px; margin-top: 9px;" onclick="SendPostureParam()">Send Posture</button>
 			</section>
 			<section id="lcupstep" style="float: left; margin-left: 0%; display: none; min-width: 300px; max-width: 350px; width: 33%;">
-				<b style="font-size: 25px;">LCup Step</b>
+				<b style="font-size: 25px;">SR_up Step</b>
 				<br /><br />
 				<table>
 					<tr>
 						<td>com_y_swing</td>
 						<td><input type="text" name="com_y_swing" id="lucom_y_swing" value="0" style="width: 140px" onchange="changecom_y_swing_value(this.value)"></td>
-					</tr>
-					<tr>
-						<td title="相對調好的 stand：+ 往外開，- 往內縮 (cm)">width_size (±)</td>
-						<td><input type="text" name="width_size" id="luwidth_size" value="0" style="width: 140px" onchange="changeWidthSize_value(this.value)"></td>
 					</tr>
 					<tr>
 						<td>period_t</td>
@@ -1611,31 +1611,34 @@
 						<td><input type="text" name="base_lift_z" id="lubase_lift_z" value="0" style="width: 140px" onchange="changebase_lift_z_value(this.value)"></td>
 					</tr>
 					<tr>
-						<td title="相對調好的 stand：+ 站高，- 蹲低 (cm)">STAND_HEIGHT (±)</td>
-						<td><input type="text" name="now_stand_height" id="lunow_stand_height" value="0" style="width: 140px" onchange="changenow_stand_height_value(this.value)"></td>
-					</tr>
-					<tr>
 						<td>COM_HEIGHT</td>
 						<td><input type="text" name="now_com_height" id="lunow_com_height" value="0" style="width: 140px" onchange="changenow_com_height_value(this.value)"></td>
 					</tr>
 				</table>
 				<br />
-				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" onclick="Save()">Save</button>
+				<!-- Save 按鈕隱藏：Send Gait / Send Posture 送出後會自動呼叫 Save() 存檔 -->
+				<button type="button" style="display: none; width: 80px;height: 40px; margin-top: 9px;" onclick="Save()">Save</button>
 				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" onclick="SendGaitParam()">Send Gait</button>
+				<table>
+					<tr>
+						<td title="相對調好的 stand：+ 往外開，- 往內縮 (cm)">width_size (±)</td>
+						<td><input type="text" name="width_size" id="luwidth_size" value="0" style="width: 140px" onchange="changeWidthSize_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td title="相對調好的 stand：+ 站高，- 蹲低 (cm)">STAND_HEIGHT (±)</td>
+						<td><input type="text" name="now_stand_height" id="lunow_stand_height" value="0" style="width: 140px" onchange="changenow_stand_height_value(this.value)"></td>
+					</tr>
+				</table>
 				<button type="button" style="width: 100px;height: 40px; margin-top: 9px;" onclick="SendPostureParam()">Send Posture</button>
 			</section>
 
 			<section id="lcdownstep" style="float: left; margin-left: 0%; display: none; min-width: 300px; max-width: 350px; width: 33%;">
-				<b style="font-size: 25px;">LCdown Step</b>
+				<b style="font-size: 25px;">SR_down Step</b>
 				<br /><br />
 				<table>
 					<tr>
 						<td>com_y_swing</td>
 						<td><input type="text" name="com_y_swing" id="ldcom_y_swing" value="0" style="width: 140px" onchange="changecom_y_swing_value(this.value)"></td>
-					</tr>
-					<tr>
-						<td title="相對調好的 stand：+ 往外開，- 往內縮 (cm)">width_size (±)</td>
-						<td><input type="text" name="width_size" id="ldwidth_size" value="0" style="width: 140px" onchange="changeWidthSize_value(this.value)"></td>
 					</tr>
 					<tr>
 						<td>period_t</td>
@@ -1654,17 +1657,24 @@
 						<td><input type="text" name="base_lift_z" id="ldbase_lift_z" value="0" style="width: 140px" onchange="changebase_lift_z_value(this.value)"></td>
 					</tr>
 					<tr>
-						<td title="相對調好的 stand：+ 站高，- 蹲低 (cm)">STAND_HEIGHT (±)</td>
-						<td><input type="text" name="now_stand_height" id="ldnow_stand_height" value="0" style="width: 140px" onchange="changenow_stand_height_value(this.value)"></td>
-					</tr>
-					<tr>
 						<td>COM_HEIGHT</td>
 						<td><input type="text" name="now_com_height" id="ldnow_com_height" value="0" style="width: 140px" onchange="changenow_com_height_value(this.value)"></td>
 					</tr>
 				</table>
 				<br />
-				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" onclick="Save()">Save</button>
+				<!-- Save 按鈕隱藏：Send Gait / Send Posture 送出後會自動呼叫 Save() 存檔 -->
+				<button type="button" style="display: none; width: 80px;height: 40px; margin-top: 9px;" onclick="Save()">Save</button>
 				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" onclick="SendGaitParam()">Send Gait</button>
+				<table>
+					<tr>
+						<td title="相對調好的 stand：+ 往外開，- 往內縮 (cm)">width_size (±)</td>
+						<td><input type="text" name="width_size" id="ldwidth_size" value="0" style="width: 140px" onchange="changeWidthSize_value(this.value)"></td>
+					</tr>
+					<tr>
+						<td title="相對調好的 stand：+ 站高，- 蹲低 (cm)">STAND_HEIGHT (±)</td>
+						<td><input type="text" name="now_stand_height" id="ldnow_stand_height" value="0" style="width: 140px" onchange="changenow_stand_height_value(this.value)"></td>
+					</tr>
+				</table>
 				<button type="button" style="width: 100px;height: 40px; margin-top: 9px;" onclick="SendPostureParam()">Send Posture</button>
 			</section>
 			<section id="lccontinuousstep" style="float: left; margin-left: 0%; display: none; min-width: 300px; max-width: 350px; width: 33%;">
@@ -1729,7 +1739,8 @@
 					</tr>
 				</table>
 				<br />
-				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" onclick="Save()">Save</button>
+				<!-- Save 按鈕隱藏：Send Gait / Send Posture 送出後會自動呼叫 Save() 存檔 -->
+				<button type="button" style="display: none; width: 80px;height: 40px; margin-top: 9px;" onclick="Save()">Save</button>
 				<button type="button" style="width: 80px;height: 40px; margin-top: 9px;" onclick="SendGaitParam()">Send Gait</button>
 				<button type="button" style="width: 100px;height: 40px; margin-top: 9px;" onclick="SendPostureParam()">Send Posture</button>
 			</section>
